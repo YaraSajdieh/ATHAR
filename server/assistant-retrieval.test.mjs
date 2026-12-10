@@ -57,6 +57,21 @@ test('Use the explicitly named filing location across origins without mixing reg
  assert.equal(mission.route.record,'PASS-002');
  assert.equal(mission.evidence.length,0);
 });
+test('A place of origin alone does not establish the fee jurisdiction',()=>{
+ const reply=ask('أنا من غزة وعندي جواز منتهي قديش رسومه؟');
+ assert.equal(reply.route.record,'PASS-002');
+ assert.equal(reply.route.jurisdiction,undefined);
+ assert.match(reply.clarification,/وين رح تقدّم/);
+ assert.equal(reply.evidence.length,0);
+});
+test('A filing location correction after an adversative keeps the expired passport variant',()=>{
+ const reply=ask('جوازي منتهي بس رح اقدم بالضفة كم الرسوم؟');
+ assert.equal(reply.route.record,'PASS-002');
+ assert.equal(reply.route.jurisdiction,'west_bank');
+ assert.equal(reply.route.intent,'fee');
+ assert.equal(reply.evidence.length,0);
+ assert.match(text(reply),/غير مؤكدة.*الضفة الغربية/);
+});
 test('Do not pick a fee for a single jurisdiction from an unresolved comparison',()=>{
  const reply=ask('قديش الرسوم بغزة والضفة لتجديد جواز؟');
  assert.equal(reply.route.jurisdiction,'unknown');

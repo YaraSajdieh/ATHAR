@@ -59,10 +59,12 @@ function assistantJurisdiction(text){
   ['abroad',/خارج فلسطين|برا فلسطين|بالخارج|القنصلي|السفاره|\babroad\b|consulat|embass/u]
  ];
  const find=value=>scopeNames.filter(([,pattern])=>pattern.test(value)).map(([scope])=>scope);
+ // Origin is biographical context, even when it is the only named region.
+ text=text.replace(/(?:^| )(?:انا (?:اصلا |بالاصل )?من|اصلي من|انا من سكان|i (?:am |m )?from|originally from) (?:قطاع غزه|غزه|الضفه(?: الغربيه)?|gaza|(?:the )?west bank)(?= |$)/gu,' ');
  const scopes=find(text);
  if(scopes.length<2)return scopes[0];
  // A place of origin does not override a stated filing location; comparisons stay unresolved.
- const filing=text.match(/(?:^| )(?:بقدم|بقدمها|بقدم الطلب|اقدم|ساقدم|وساقدم|سوف اقدم|التقديم|apply in|apply at|filing in|file in) (.+)/u);
+ const filing=text.match(/(?:^| )(?:و?(?:بقدم|بقدمها|اقدم|ساقدم|سوف اقدم|التقديم)|apply in|apply at|filing in|file in) (.+)/u);
  const current=text.match(/(?:^| )(?:حاليا|هلا|هلقيت|موجود(?:ه)?|currently|now in) (.+)/u);
  const directed=filing||current;
  if(!directed)return 'unknown';
@@ -141,7 +143,7 @@ function assistantRank(index,text,service,variant,scope,hint){
 function separateRequests(text){
  const topics=Object.entries(serviceTerms).filter(([id,pattern])=>id!=='travel'&&pattern.test(text));
  if(topics.length<2)return false;
- const clauses=text.split(/ (?=(?:و(?:بدي|بدنا|اريد|عايز|حاب|كيف|شو|وين|قديش|كم)|كمان|وايضا|and (?:also|how|what|where|i (?:need|want))))/u);
+ const clauses=text.split(/ (?=(?:و(?:بدي|بدنا|اريد|عايز|حاب|كيف|شو|وين|قديش|كم|كمان|ايضا)|كمان|and (?:also|how|what|where|i (?:need|want))))/u);
  return clauses.length>1&&clauses.every(clause=>topics.some(([,pattern])=>pattern.test(clause)));
 }
 const assistantIndexes=new WeakMap();
@@ -151,7 +153,8 @@ export function retrieveAssistant(knowledge,{turns,context={},semantic={},lang='
  const earlier=assistantNormalize(turns.at(-2));
  const focal=text.split(/ (?:بس|لكن|انما|but) /u).at(-1);
  const previousService=context.service&&context.service!=='none'?context.service:undefined;
- const explicitService=Object.keys(serviceTerms).find(service=>serviceTerms[service].test(focal))||
+ const focalService=Object.keys(serviceTerms).find(service=>serviceTerms[service].test(focal));
+ const explicitService=focalService||
   Object.keys(serviceTerms).find(service=>serviceTerms[service].test(text))||(!previousService&&typoService(text));
  const scope=assistantJurisdiction(text)||context.jurisdiction||assistantJurisdiction(earlier);
  const permissionIntent=/صور|ملف pdf|ocr|scan.*document/u.test(text)&&/فحص|تحلل|تقرا|scan|analy/u.test(text)?'analysis':
@@ -163,7 +166,11 @@ export function retrieveAssistant(knowledge,{turns,context={},semantic={},lang='
   /المحفظه|my wallet|وثايقي المسجله/u.test(text)?'wallet':null;
  const service=explicitService||previousService||Object.keys(serviceTerms).find(s=>serviceTerms[s].test(earlier))||
   (semantic.service&&semantic.service!=='none'?semantic.service:'none');
- const variantText=assistantCase(focal,service);
+ const focalVariant=assistantCase(focal,service);
+ const earlierClause=focal===text?'':text.slice(0,text.length-focal.length);
+ // A contrast clause may correct only where to file and leave the procedure intact.
+ const variantText=focalVariant==='none'&&!focalService&&serviceTerms[service]?.test(earlierClause)?
+  assistantCase(earlierClause,service):focalVariant;
  const contextVariant=variantText!=='none'?variantText:
   !explicitService||explicitService===previousService?(context.variant&&context.variant!=='none'?context.variant:assistantCase(earlier,service)):
   'none';
