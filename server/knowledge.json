@@ -11,7 +11,93 @@
         "Replace a lost ID"
       ],
       "documents": [],
-      "categories": []
+      "categories": [],
+      "generalLegal": [
+        {
+          "id": "legal_id_loss_report",
+          "scope": "general_legal",
+          "status": "verified",
+          "label": [
+            "المادة 49(1) تنص على تحرير محضر بأقرب مركز شرطة وتقديم طلب بدل فاقد خلال 15 يومًا من تاريخ الفقد. كما تنص على إبلاغ دائرة الأحوال المدنية التي أنت مقيّد فيها ونشر إعلان الفقد في صحيفة يومية.",
+            "Article 49(1) calls for a report at the nearest police station and a replacement request within 15 days of the loss. It also calls for notifying the Civil Affairs office where you are registered and publishing the loss in a daily newspaper."
+          ],
+          "topics": [
+            "steps",
+            "documents",
+            "location"
+          ],
+          "source": {
+            "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+            "title": [
+              "قانون الأحوال المدنية رقم 2 لسنة 1999",
+              "Civil Affairs Law No. 2 of 1999"
+            ],
+            "authority": [
+              "ديوان الجريدة الرسمية الفلسطيني",
+              "Palestinian Official Gazette Bureau"
+            ],
+            "article": "49(1)",
+            "checkedAt": "2026-12-10"
+          }
+        },
+        {
+          "id": "legal_id_loss_wait",
+          "scope": "general_legal",
+          "status": "verified",
+          "label": [
+            "المادة 49(1) تنص على ألا تصدر البطاقة الجديدة إلا بعد مرور 15 يومًا إضافية من انتهاء مهلة الإبلاغ الأولى. هذه مهلة قانونية وليست موعد تسليم مؤكّدًا.",
+            "Article 49(1) says the replacement card cannot be issued until a further 15 days after the initial reporting period ends. This is a statutory waiting period, not a delivery estimate."
+          ],
+          "topics": [
+            "duration"
+          ],
+          "source": {
+            "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+            "title": [
+              "قانون الأحوال المدنية رقم 2 لسنة 1999",
+              "Civil Affairs Law No. 2 of 1999"
+            ],
+            "authority": [
+              "ديوان الجريدة الرسمية الفلسطيني",
+              "Palestinian Official Gazette Bureau"
+            ],
+            "article": "49(1)",
+            "checkedAt": "2026-12-10"
+          }
+        },
+        {
+          "id": "legal_id_abroad",
+          "scope": "general_legal",
+          "status": "verified",
+          "label": [
+            "تنص المادة 46 على أن الفلسطينيين المقيمين في الخارج يقدّمون طلبات إصدار الهوية أو استبدالها أو استخراج بدل فاقد أو تالف لدى الممثليات الفلسطينية، أو لدى المديرية عند عدم وجود ممثلية.",
+            "Article 46 says Palestinians residing abroad submit identity-card issuance or replacement requests through Palestinian missions, or to the Directorate if no mission exists."
+          ],
+          "topics": [
+            "location",
+            "authority",
+            "steps",
+            "application"
+          ],
+          "source": {
+            "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+            "title": [
+              "قانون الأحوال المدنية رقم 2 لسنة 1999",
+              "Civil Affairs Law No. 2 of 1999"
+            ],
+            "authority": [
+              "ديوان الجريدة الرسمية الفلسطيني",
+              "Palestinian Official Gazette Bureau"
+            ],
+            "article": "46",
+            "checkedAt": "2026-12-10"
+          },
+          "appliesTo": [
+            "abroad"
+          ]
+        }
+      ],
+      "catalogId": "ID-002"
     },
     {
       "id": "identity-damaged",
@@ -206,7 +292,7 @@
     "portal": "https://eportal.gov.ps/"
   },
   "readiness": {
-    "version": "2026-12-10.1",
+    "version": "2026-12-10.2",
     "researchRecords": 30,
     "catalog": [
       {
@@ -353,7 +439,68 @@
             "status": "unavailable",
             "value": null
           }
-        }
+        },
+        "generalLegal": [
+          {
+            "id": "legal_id_abroad",
+            "scope": "general_legal",
+            "status": "verified",
+            "label": [
+              "تنص المادة 46 على أن الفلسطينيين المقيمين في الخارج يقدّمون طلبات إصدار الهوية أو استبدالها أو استخراج بدل فاقد أو تالف لدى الممثليات الفلسطينية، أو لدى المديرية عند عدم وجود ممثلية.",
+              "Article 46 says Palestinians residing abroad submit identity-card issuance or replacement requests through Palestinian missions, or to the Directorate if no mission exists."
+            ],
+            "topics": [
+              "location",
+              "authority",
+              "steps",
+              "application"
+            ],
+            "source": {
+              "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+              "title": [
+                "قانون الأحوال المدنية رقم 2 لسنة 1999",
+                "Civil Affairs Law No. 2 of 1999"
+              ],
+              "authority": [
+                "ديوان الجريدة الرسمية الفلسطيني",
+                "Palestinian Official Gazette Bureau"
+              ],
+              "article": "46",
+              "checkedAt": "2026-12-10"
+            },
+            "appliesTo": [
+              "abroad"
+            ]
+          },
+          {
+            "id": "legal_id_first",
+            "scope": "general_legal",
+            "status": "verified",
+            "label": [
+              "تنص المادتان 43 و44 على الحصول على بطاقة هوية عند بلوغ السادسة عشرة، بطلب يقدَّم للدائرة المقيد بها الشخص، وعلى اختصاص المديرية بإصدار البطاقة.",
+              "Articles 43 and 44 provide for obtaining an identity card at age 16 by applying at the office where the person is registered, and reserve issuance to the Directorate."
+            ],
+            "topics": [
+              "eligibility",
+              "authority",
+              "location",
+              "steps"
+            ],
+            "source": {
+              "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+              "title": [
+                "قانون الأحوال المدنية رقم 2 لسنة 1999",
+                "Civil Affairs Law No. 2 of 1999"
+              ],
+              "authority": [
+                "ديوان الجريدة الرسمية الفلسطيني",
+                "Palestinian Official Gazette Bureau"
+              ],
+              "article": "43–44",
+              "checkedAt": "2026-12-10"
+            }
+          }
+        ]
       },
       {
         "id": "ID-002",
@@ -431,7 +578,92 @@
             "status": "unavailable",
             "value": null
           }
-        }
+        },
+        "generalLegal": [
+          {
+            "id": "legal_id_loss_report",
+            "scope": "general_legal",
+            "status": "verified",
+            "label": [
+              "المادة 49(1) تنص على تحرير محضر بأقرب مركز شرطة وتقديم طلب بدل فاقد خلال 15 يومًا من تاريخ الفقد. كما تنص على إبلاغ دائرة الأحوال المدنية التي أنت مقيّد فيها ونشر إعلان الفقد في صحيفة يومية.",
+              "Article 49(1) calls for a report at the nearest police station and a replacement request within 15 days of the loss. It also calls for notifying the Civil Affairs office where you are registered and publishing the loss in a daily newspaper."
+            ],
+            "topics": [
+              "steps",
+              "documents",
+              "location"
+            ],
+            "source": {
+              "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+              "title": [
+                "قانون الأحوال المدنية رقم 2 لسنة 1999",
+                "Civil Affairs Law No. 2 of 1999"
+              ],
+              "authority": [
+                "ديوان الجريدة الرسمية الفلسطيني",
+                "Palestinian Official Gazette Bureau"
+              ],
+              "article": "49(1)",
+              "checkedAt": "2026-12-10"
+            }
+          },
+          {
+            "id": "legal_id_loss_wait",
+            "scope": "general_legal",
+            "status": "verified",
+            "label": [
+              "المادة 49(1) تنص على ألا تصدر البطاقة الجديدة إلا بعد مرور 15 يومًا إضافية من انتهاء مهلة الإبلاغ الأولى. هذه مهلة قانونية وليست موعد تسليم مؤكّدًا.",
+              "Article 49(1) says the replacement card cannot be issued until a further 15 days after the initial reporting period ends. This is a statutory waiting period, not a delivery estimate."
+            ],
+            "topics": [
+              "duration"
+            ],
+            "source": {
+              "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+              "title": [
+                "قانون الأحوال المدنية رقم 2 لسنة 1999",
+                "Civil Affairs Law No. 2 of 1999"
+              ],
+              "authority": [
+                "ديوان الجريدة الرسمية الفلسطيني",
+                "Palestinian Official Gazette Bureau"
+              ],
+              "article": "49(1)",
+              "checkedAt": "2026-12-10"
+            }
+          },
+          {
+            "id": "legal_id_abroad",
+            "scope": "general_legal",
+            "status": "verified",
+            "label": [
+              "تنص المادة 46 على أن الفلسطينيين المقيمين في الخارج يقدّمون طلبات إصدار الهوية أو استبدالها أو استخراج بدل فاقد أو تالف لدى الممثليات الفلسطينية، أو لدى المديرية عند عدم وجود ممثلية.",
+              "Article 46 says Palestinians residing abroad submit identity-card issuance or replacement requests through Palestinian missions, or to the Directorate if no mission exists."
+            ],
+            "topics": [
+              "location",
+              "authority",
+              "steps",
+              "application"
+            ],
+            "source": {
+              "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+              "title": [
+                "قانون الأحوال المدنية رقم 2 لسنة 1999",
+                "Civil Affairs Law No. 2 of 1999"
+              ],
+              "authority": [
+                "ديوان الجريدة الرسمية الفلسطيني",
+                "Palestinian Official Gazette Bureau"
+              ],
+              "article": "46",
+              "checkedAt": "2026-12-10"
+            },
+            "appliesTo": [
+              "abroad"
+            ]
+          }
+        ]
       },
       {
         "id": "ID-003",
@@ -567,7 +799,65 @@
             "status": "unavailable",
             "value": null
           }
-        }
+        },
+        "generalLegal": [
+          {
+            "id": "legal_id_abroad",
+            "scope": "general_legal",
+            "status": "verified",
+            "label": [
+              "تنص المادة 46 على أن الفلسطينيين المقيمين في الخارج يقدّمون طلبات إصدار الهوية أو استبدالها أو استخراج بدل فاقد أو تالف لدى الممثليات الفلسطينية، أو لدى المديرية عند عدم وجود ممثلية.",
+              "Article 46 says Palestinians residing abroad submit identity-card issuance or replacement requests through Palestinian missions, or to the Directorate if no mission exists."
+            ],
+            "topics": [
+              "location",
+              "authority",
+              "steps",
+              "application"
+            ],
+            "source": {
+              "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+              "title": [
+                "قانون الأحوال المدنية رقم 2 لسنة 1999",
+                "Civil Affairs Law No. 2 of 1999"
+              ],
+              "authority": [
+                "ديوان الجريدة الرسمية الفلسطيني",
+                "Palestinian Official Gazette Bureau"
+              ],
+              "article": "46",
+              "checkedAt": "2026-12-10"
+            },
+            "appliesTo": [
+              "abroad"
+            ]
+          },
+          {
+            "id": "legal_id_damaged",
+            "scope": "general_legal",
+            "status": "verified",
+            "label": [
+              "تنص المادة 49(2) على تقديم طلب بدل تالف وفق الإجراءات المقررة.",
+              "Article 49(2) says the holder of a damaged identity card should apply for replacement under the prescribed procedure."
+            ],
+            "topics": [
+              "steps"
+            ],
+            "source": {
+              "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+              "title": [
+                "قانون الأحوال المدنية رقم 2 لسنة 1999",
+                "Civil Affairs Law No. 2 of 1999"
+              ],
+              "authority": [
+                "ديوان الجريدة الرسمية الفلسطيني",
+                "Palestinian Official Gazette Bureau"
+              ],
+              "article": "49(2)",
+              "checkedAt": "2026-12-10"
+            }
+          }
+        ]
       },
       {
         "id": "ID-004",
@@ -644,7 +934,40 @@
             "status": "unavailable",
             "value": null
           }
-        }
+        },
+        "generalLegal": [
+          {
+            "id": "legal_id_abroad",
+            "scope": "general_legal",
+            "status": "verified",
+            "label": [
+              "تنص المادة 46 على أن الفلسطينيين المقيمين في الخارج يقدّمون طلبات إصدار الهوية أو استبدالها أو استخراج بدل فاقد أو تالف لدى الممثليات الفلسطينية، أو لدى المديرية عند عدم وجود ممثلية.",
+              "Article 46 says Palestinians residing abroad submit identity-card issuance or replacement requests through Palestinian missions, or to the Directorate if no mission exists."
+            ],
+            "topics": [
+              "location",
+              "authority",
+              "steps",
+              "application"
+            ],
+            "source": {
+              "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+              "title": [
+                "قانون الأحوال المدنية رقم 2 لسنة 1999",
+                "Civil Affairs Law No. 2 of 1999"
+              ],
+              "authority": [
+                "ديوان الجريدة الرسمية الفلسطيني",
+                "Palestinian Official Gazette Bureau"
+              ],
+              "article": "46",
+              "checkedAt": "2026-12-10"
+            },
+            "appliesTo": [
+              "abroad"
+            ]
+          }
+        ]
       },
       {
         "id": "ID-005",
@@ -721,7 +1044,63 @@
             "status": "unavailable",
             "value": null
           }
-        }
+        },
+        "generalLegal": [
+          {
+            "id": "legal_id_update_notice",
+            "scope": "general_legal",
+            "status": "verified",
+            "label": [
+              "تنص المادة 48 على إبلاغ دائرة القيد بتغير بيانات بطاقة الهوية وإرفاق المستندات المؤيدة خلال 30 يومًا من حدوث التغيير.",
+              "Article 48 calls for notifying the registration office of changed identity-card details, with supporting documents, within 30 days of the change."
+            ],
+            "topics": [
+              "steps",
+              "documents",
+              "location"
+            ],
+            "source": {
+              "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+              "title": [
+                "قانون الأحوال المدنية رقم 2 لسنة 1999",
+                "Civil Affairs Law No. 2 of 1999"
+              ],
+              "authority": [
+                "ديوان الجريدة الرسمية الفلسطيني",
+                "Palestinian Official Gazette Bureau"
+              ],
+              "article": "48",
+              "checkedAt": "2026-12-10"
+            }
+          },
+          {
+            "id": "legal_record_correction",
+            "scope": "general_legal",
+            "status": "verified",
+            "label": [
+              "المادتان 36 و37 تفرّقان بين التصحيح بحكم قضائي نهائي والاستثناءات. من الاستثناءات الأخطاء المادية، التي تُراجع بطلب إلى لجنة الأحوال المدنية مع الوثائق الثبوتية.",
+              "Articles 36 and 37 distinguish corrections requiring a final court ruling from exceptions. Clerical errors are among the exceptions and are reviewed by a Civil Affairs committee with supporting documents."
+            ],
+            "topics": [
+              "steps",
+              "documents",
+              "authority"
+            ],
+            "source": {
+              "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+              "title": [
+                "قانون الأحوال المدنية رقم 2 لسنة 1999",
+                "Civil Affairs Law No. 2 of 1999"
+              ],
+              "authority": [
+                "ديوان الجريدة الرسمية الفلسطيني",
+                "Palestinian Official Gazette Bureau"
+              ],
+              "article": "36–37",
+              "checkedAt": "2026-12-10"
+            }
+          }
+        ]
       },
       {
         "id": "PASS-001",
@@ -873,7 +1252,8 @@
             "status": "unavailable",
             "value": null
           }
-        }
+        },
+        "generalLegal": []
       },
       {
         "id": "PASS-002",
@@ -1025,7 +1405,8 @@
             "status": "unavailable",
             "value": null
           }
-        }
+        },
+        "generalLegal": []
       },
       {
         "id": "PASS-003",
@@ -1187,7 +1568,8 @@
             "status": "unavailable",
             "value": null
           }
-        }
+        },
+        "generalLegal": []
       },
       {
         "id": "PASS-004",
@@ -1263,7 +1645,8 @@
             "status": "unavailable",
             "value": null
           }
-        }
+        },
+        "generalLegal": []
       },
       {
         "id": "PASS-005",
@@ -1340,7 +1723,8 @@
             "status": "unavailable",
             "value": null
           }
-        }
+        },
+        "generalLegal": []
       },
       {
         "id": "CIV-001",
@@ -1417,7 +1801,64 @@
             "status": "unavailable",
             "value": null
           }
-        }
+        },
+        "generalLegal": [
+          {
+            "id": "legal_certificates",
+            "scope": "general_legal",
+            "status": "verified",
+            "label": [
+              "تجيز المادة 7(2) طلب الشهادات والمستخرجات المتعلقة بصاحب الطلب أو أصوله أو فروعه أو زوجه. يُحدَّد الرسم والمدة بنظام، وهما غير محددين في هذه المادة.",
+              "Article 7(2) allows applicants to request civil certificates and extracts relating to themselves, ascendants, descendants or spouses. The fee and timing are set by regulation and are not specified in this article."
+            ],
+            "topics": [
+              "eligibility",
+              "steps",
+              "application"
+            ],
+            "source": {
+              "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+              "title": [
+                "قانون الأحوال المدنية رقم 2 لسنة 1999",
+                "Civil Affairs Law No. 2 of 1999"
+              ],
+              "authority": [
+                "ديوان الجريدة الرسمية الفلسطيني",
+                "Palestinian Official Gazette Bureau"
+              ],
+              "article": "7(2)",
+              "checkedAt": "2026-12-10"
+            }
+          },
+          {
+            "id": "legal_birth_registration",
+            "scope": "general_legal",
+            "status": "verified",
+            "label": [
+              "ينص قانون الأحوال المدنية على التبليغ عن الولادة خلال عشرة أيام لدى الدائرة أو الممثلية الفلسطينية في مكان حصولها، مع المستندات الثبوتية. تُحرَّر شهادة الميلاد بعد القيد وتسلَّم لأحد الوالدين أو للمبلّغ.",
+              "Civil Affairs Law calls for reporting birth within ten days to the office or Palestinian mission where it occurred, with supporting documents. After registration the certificate is issued to a parent or the reporter."
+            ],
+            "topics": [
+              "steps",
+              "documents",
+              "location",
+              "authority"
+            ],
+            "source": {
+              "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+              "title": [
+                "قانون الأحوال المدنية رقم 2 لسنة 1999",
+                "Civil Affairs Law No. 2 of 1999"
+              ],
+              "authority": [
+                "ديوان الجريدة الرسمية الفلسطيني",
+                "Palestinian Official Gazette Bureau"
+              ],
+              "article": "16–19",
+              "checkedAt": "2026-12-10"
+            }
+          }
+        ]
       },
       {
         "id": "CIV-002",
@@ -1540,7 +1981,36 @@
             "status": "unavailable",
             "value": null
           }
-        }
+        },
+        "generalLegal": [
+          {
+            "id": "legal_certificates",
+            "scope": "general_legal",
+            "status": "verified",
+            "label": [
+              "تجيز المادة 7(2) طلب الشهادات والمستخرجات المتعلقة بصاحب الطلب أو أصوله أو فروعه أو زوجه. يُحدَّد الرسم والمدة بنظام، وهما غير محددين في هذه المادة.",
+              "Article 7(2) allows applicants to request civil certificates and extracts relating to themselves, ascendants, descendants or spouses. The fee and timing are set by regulation and are not specified in this article."
+            ],
+            "topics": [
+              "eligibility",
+              "steps",
+              "application"
+            ],
+            "source": {
+              "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+              "title": [
+                "قانون الأحوال المدنية رقم 2 لسنة 1999",
+                "Civil Affairs Law No. 2 of 1999"
+              ],
+              "authority": [
+                "ديوان الجريدة الرسمية الفلسطيني",
+                "Palestinian Official Gazette Bureau"
+              ],
+              "article": "7(2)",
+              "checkedAt": "2026-12-10"
+            }
+          }
+        ]
       },
       {
         "id": "CIV-003",
@@ -1617,7 +2087,64 @@
             "status": "unavailable",
             "value": null
           }
-        }
+        },
+        "generalLegal": [
+          {
+            "id": "legal_birth_registration",
+            "scope": "general_legal",
+            "status": "verified",
+            "label": [
+              "ينص قانون الأحوال المدنية على التبليغ عن الولادة خلال عشرة أيام لدى الدائرة أو الممثلية الفلسطينية في مكان حصولها، مع المستندات الثبوتية. تُحرَّر شهادة الميلاد بعد القيد وتسلَّم لأحد الوالدين أو للمبلّغ.",
+              "Civil Affairs Law calls for reporting birth within ten days to the office or Palestinian mission where it occurred, with supporting documents. After registration the certificate is issued to a parent or the reporter."
+            ],
+            "topics": [
+              "steps",
+              "documents",
+              "location",
+              "authority"
+            ],
+            "source": {
+              "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+              "title": [
+                "قانون الأحوال المدنية رقم 2 لسنة 1999",
+                "Civil Affairs Law No. 2 of 1999"
+              ],
+              "authority": [
+                "ديوان الجريدة الرسمية الفلسطيني",
+                "Palestinian Official Gazette Bureau"
+              ],
+              "article": "16–19",
+              "checkedAt": "2026-12-10"
+            }
+          },
+          {
+            "id": "legal_late_registration",
+            "scope": "general_legal",
+            "status": "verified",
+            "label": [
+              "عند فوات مهلة التبليغ عن الميلاد أو الوفاة، ينص القانون على تقديم طلب ساقط قيد لدائرة الأحوال المدنية مع الوثائق الثبوتية لإحالته إلى اللجنة المختصة.",
+              "When the statutory deadline for reporting a birth or death is missed, the law provides for applying to Civil Affairs with supporting documents for referral to the competent committee."
+            ],
+            "topics": [
+              "steps",
+              "documents",
+              "authority"
+            ],
+            "source": {
+              "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+              "title": [
+                "قانون الأحوال المدنية رقم 2 لسنة 1999",
+                "Civil Affairs Law No. 2 of 1999"
+              ],
+              "authority": [
+                "ديوان الجريدة الرسمية الفلسطيني",
+                "Palestinian Official Gazette Bureau"
+              ],
+              "article": "35 مكرر–35 مكرر 1",
+              "checkedAt": "2026-12-10"
+            }
+          }
+        ]
       },
       {
         "id": "CIV-004",
@@ -1693,7 +2220,63 @@
             "status": "unavailable",
             "value": null
           }
-        }
+        },
+        "generalLegal": [
+          {
+            "id": "legal_late_registration",
+            "scope": "general_legal",
+            "status": "verified",
+            "label": [
+              "عند فوات مهلة التبليغ عن الميلاد أو الوفاة، ينص القانون على تقديم طلب ساقط قيد لدائرة الأحوال المدنية مع الوثائق الثبوتية لإحالته إلى اللجنة المختصة.",
+              "When the statutory deadline for reporting a birth or death is missed, the law provides for applying to Civil Affairs with supporting documents for referral to the competent committee."
+            ],
+            "topics": [
+              "steps",
+              "documents",
+              "authority"
+            ],
+            "source": {
+              "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+              "title": [
+                "قانون الأحوال المدنية رقم 2 لسنة 1999",
+                "Civil Affairs Law No. 2 of 1999"
+              ],
+              "authority": [
+                "ديوان الجريدة الرسمية الفلسطيني",
+                "Palestinian Official Gazette Bureau"
+              ],
+              "article": "35 مكرر–35 مكرر 1",
+              "checkedAt": "2026-12-10"
+            }
+          },
+          {
+            "id": "legal_death_registration",
+            "scope": "general_legal",
+            "status": "verified",
+            "label": [
+              "تجيز المادة 29 المعدّلة التبليغ عن الوفاة لدى دائرة مكان حدوثها خلال أسبوع من حدوثها أو ثبوتها، مرفقًا بهوية المتوفى إن وجدت وتبليغ الوفاة الصادر عن وزارة الصحة.",
+              "Amended Article 29 permits reporting the death to the office where it occurred within one week of occurrence or establishment, accompanied by the deceased’s ID if available and the Ministry of Health death notice."
+            ],
+            "topics": [
+              "steps",
+              "documents",
+              "location"
+            ],
+            "source": {
+              "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+              "title": [
+                "قانون الأحوال المدنية رقم 2 لسنة 1999",
+                "Civil Affairs Law No. 2 of 1999"
+              ],
+              "authority": [
+                "ديوان الجريدة الرسمية الفلسطيني",
+                "Palestinian Official Gazette Bureau"
+              ],
+              "article": "29",
+              "checkedAt": "2026-12-10"
+            }
+          }
+        ]
       },
       {
         "id": "CIV-005",
@@ -1769,7 +2352,62 @@
             "status": "unavailable",
             "value": null
           }
-        }
+        },
+        "generalLegal": [
+          {
+            "id": "legal_certificates",
+            "scope": "general_legal",
+            "status": "verified",
+            "label": [
+              "تجيز المادة 7(2) طلب الشهادات والمستخرجات المتعلقة بصاحب الطلب أو أصوله أو فروعه أو زوجه. يُحدَّد الرسم والمدة بنظام، وهما غير محددين في هذه المادة.",
+              "Article 7(2) allows applicants to request civil certificates and extracts relating to themselves, ascendants, descendants or spouses. The fee and timing are set by regulation and are not specified in this article."
+            ],
+            "topics": [
+              "eligibility",
+              "steps",
+              "application"
+            ],
+            "source": {
+              "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+              "title": [
+                "قانون الأحوال المدنية رقم 2 لسنة 1999",
+                "Civil Affairs Law No. 2 of 1999"
+              ],
+              "authority": [
+                "ديوان الجريدة الرسمية الفلسطيني",
+                "Palestinian Official Gazette Bureau"
+              ],
+              "article": "7(2)",
+              "checkedAt": "2026-12-10"
+            }
+          },
+          {
+            "id": "legal_death_certificate",
+            "scope": "general_legal",
+            "status": "verified",
+            "label": [
+              "تنص المادة 33 على تسليم شهادة الوفاة للمبلّغ أو لأحد المخوّلين في المادة 7(2) بعد التحقق من شخصيته.",
+              "Article 33 provides for delivering the death certificate to the reporter or a person authorized under Article 7(2), after verifying their identity."
+            ],
+            "topics": [
+              "steps",
+              "eligibility"
+            ],
+            "source": {
+              "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+              "title": [
+                "قانون الأحوال المدنية رقم 2 لسنة 1999",
+                "Civil Affairs Law No. 2 of 1999"
+              ],
+              "authority": [
+                "ديوان الجريدة الرسمية الفلسطيني",
+                "Palestinian Official Gazette Bureau"
+              ],
+              "article": "33",
+              "checkedAt": "2026-12-10"
+            }
+          }
+        ]
       },
       {
         "id": "CIV-006",
@@ -1846,7 +2484,36 @@
             "status": "unavailable",
             "value": null
           }
-        }
+        },
+        "generalLegal": [
+          {
+            "id": "legal_certificates",
+            "scope": "general_legal",
+            "status": "verified",
+            "label": [
+              "تجيز المادة 7(2) طلب الشهادات والمستخرجات المتعلقة بصاحب الطلب أو أصوله أو فروعه أو زوجه. يُحدَّد الرسم والمدة بنظام، وهما غير محددين في هذه المادة.",
+              "Article 7(2) allows applicants to request civil certificates and extracts relating to themselves, ascendants, descendants or spouses. The fee and timing are set by regulation and are not specified in this article."
+            ],
+            "topics": [
+              "eligibility",
+              "steps",
+              "application"
+            ],
+            "source": {
+              "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+              "title": [
+                "قانون الأحوال المدنية رقم 2 لسنة 1999",
+                "Civil Affairs Law No. 2 of 1999"
+              ],
+              "authority": [
+                "ديوان الجريدة الرسمية الفلسطيني",
+                "Palestinian Official Gazette Bureau"
+              ],
+              "article": "7(2)",
+              "checkedAt": "2026-12-10"
+            }
+          }
+        ]
       },
       {
         "id": "CIV-007",
@@ -1923,7 +2590,62 @@
             "status": "unavailable",
             "value": null
           }
-        }
+        },
+        "generalLegal": [
+          {
+            "id": "legal_certificates",
+            "scope": "general_legal",
+            "status": "verified",
+            "label": [
+              "تجيز المادة 7(2) طلب الشهادات والمستخرجات المتعلقة بصاحب الطلب أو أصوله أو فروعه أو زوجه. يُحدَّد الرسم والمدة بنظام، وهما غير محددين في هذه المادة.",
+              "Article 7(2) allows applicants to request civil certificates and extracts relating to themselves, ascendants, descendants or spouses. The fee and timing are set by regulation and are not specified in this article."
+            ],
+            "topics": [
+              "eligibility",
+              "steps",
+              "application"
+            ],
+            "source": {
+              "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+              "title": [
+                "قانون الأحوال المدنية رقم 2 لسنة 1999",
+                "Civil Affairs Law No. 2 of 1999"
+              ],
+              "authority": [
+                "ديوان الجريدة الرسمية الفلسطيني",
+                "Palestinian Official Gazette Bureau"
+              ],
+              "article": "7(2)",
+              "checkedAt": "2026-12-10"
+            }
+          },
+          {
+            "id": "legal_marriage_registration",
+            "scope": "general_legal",
+            "status": "verified",
+            "label": [
+              "تتناول المواد 26 إلى 28 إرسال نسخ عقود الزواج أو شهادات الطلاق من الجهات المختصة إلى الأحوال المدنية وقيدها. هذا يصف قيد الواقعة ولا يحدد شروط إبرام العقد أو المحكمة المختصة في كل حالة.",
+              "Articles 26–28 cover transmission of marriage contracts or divorce certificates by the competent authorities and recording by Civil Affairs. They describe registration, without setting the requirements to conclude a marriage or the competent court for every case."
+            ],
+            "topics": [
+              "steps",
+              "authority"
+            ],
+            "source": {
+              "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+              "title": [
+                "قانون الأحوال المدنية رقم 2 لسنة 1999",
+                "Civil Affairs Law No. 2 of 1999"
+              ],
+              "authority": [
+                "ديوان الجريدة الرسمية الفلسطيني",
+                "Palestinian Official Gazette Bureau"
+              ],
+              "article": "26–28",
+              "checkedAt": "2026-12-10"
+            }
+          }
+        ]
       },
       {
         "id": "CIV-008",
@@ -1999,7 +2721,36 @@
             "status": "unavailable",
             "value": null
           }
-        }
+        },
+        "generalLegal": [
+          {
+            "id": "legal_record_correction",
+            "scope": "general_legal",
+            "status": "verified",
+            "label": [
+              "المادتان 36 و37 تفرّقان بين التصحيح بحكم قضائي نهائي والاستثناءات. من الاستثناءات الأخطاء المادية، التي تُراجع بطلب إلى لجنة الأحوال المدنية مع الوثائق الثبوتية.",
+              "Articles 36 and 37 distinguish corrections requiring a final court ruling from exceptions. Clerical errors are among the exceptions and are reviewed by a Civil Affairs committee with supporting documents."
+            ],
+            "topics": [
+              "steps",
+              "documents",
+              "authority"
+            ],
+            "source": {
+              "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+              "title": [
+                "قانون الأحوال المدنية رقم 2 لسنة 1999",
+                "Civil Affairs Law No. 2 of 1999"
+              ],
+              "authority": [
+                "ديوان الجريدة الرسمية الفلسطيني",
+                "Palestinian Official Gazette Bureau"
+              ],
+              "article": "36–37",
+              "checkedAt": "2026-12-10"
+            }
+          }
+        ]
       },
       {
         "id": "LAND-001",
@@ -2076,7 +2827,8 @@
             "status": "unavailable",
             "value": null
           }
-        }
+        },
+        "generalLegal": []
       },
       {
         "id": "LAND-002",
@@ -2152,7 +2904,8 @@
             "status": "unavailable",
             "value": null
           }
-        }
+        },
+        "generalLegal": []
       },
       {
         "id": "LAND-003",
@@ -2232,7 +2985,8 @@
             "status": "unavailable",
             "value": null
           }
-        }
+        },
+        "generalLegal": []
       },
       {
         "id": "VEH-001",
@@ -2312,7 +3066,8 @@
             "status": "unavailable",
             "value": null
           }
-        }
+        },
+        "generalLegal": []
       },
       {
         "id": "VEH-002",
@@ -2393,7 +3148,8 @@
             "status": "unavailable",
             "value": null
           }
-        }
+        },
+        "generalLegal": []
       },
       {
         "id": "VEH-003",
@@ -2473,7 +3229,8 @@
             "status": "unavailable",
             "value": null
           }
-        }
+        },
+        "generalLegal": []
       },
       {
         "id": "EXC-001",
@@ -2549,7 +3306,8 @@
             "status": "unavailable",
             "value": null
           }
-        }
+        },
+        "generalLegal": []
       },
       {
         "id": "EXC-002",
@@ -2625,7 +3383,8 @@
             "status": "unavailable",
             "value": null
           }
-        }
+        },
+        "generalLegal": []
       },
       {
         "id": "EXC-003",
@@ -2701,7 +3460,35 @@
             "status": "unavailable",
             "value": null
           }
-        }
+        },
+        "generalLegal": [
+          {
+            "id": "legal_official_copies",
+            "scope": "general_legal",
+            "status": "verified",
+            "label": [
+              "في الإثبات القضائي، ينظم قانون البينات حجية صور السندات الرسمية وشروطها بحسب توفر الأصل. هذا لا يجعل النسخة العادية بديلًا مقبولًا تلقائيًا لدى دائرة إصدار الوثائق.",
+              "For evidence in court, the Evidence Law regulates the evidentiary weight of official copies depending on whether the original exists. This does not make an ordinary photocopy an automatically accepted substitute at an issuing office."
+            ],
+            "topics": [
+              "alternatives",
+              "steps"
+            ],
+            "source": {
+              "url": "https://mjr.ogb.gov.ps/Decrees/ViewText/26800/",
+              "title": [
+                "قانون البينات رقم 4 لسنة 2001",
+                "Evidence Law No. 4 of 2001"
+              ],
+              "authority": [
+                "ديوان الجريدة الرسمية الفلسطيني",
+                "Palestinian Official Gazette Bureau"
+              ],
+              "article": "12–13",
+              "checkedAt": "2026-12-10"
+            }
+          }
+        ]
       },
       {
         "id": "EXC-004",
@@ -2777,7 +3564,35 @@
             "status": "unavailable",
             "value": null
           }
-        }
+        },
+        "generalLegal": [
+          {
+            "id": "legal_official_copies",
+            "scope": "general_legal",
+            "status": "verified",
+            "label": [
+              "في الإثبات القضائي، ينظم قانون البينات حجية صور السندات الرسمية وشروطها بحسب توفر الأصل. هذا لا يجعل النسخة العادية بديلًا مقبولًا تلقائيًا لدى دائرة إصدار الوثائق.",
+              "For evidence in court, the Evidence Law regulates the evidentiary weight of official copies depending on whether the original exists. This does not make an ordinary photocopy an automatically accepted substitute at an issuing office."
+            ],
+            "topics": [
+              "alternatives",
+              "steps"
+            ],
+            "source": {
+              "url": "https://mjr.ogb.gov.ps/Decrees/ViewText/26800/",
+              "title": [
+                "قانون البينات رقم 4 لسنة 2001",
+                "Evidence Law No. 4 of 2001"
+              ],
+              "authority": [
+                "ديوان الجريدة الرسمية الفلسطيني",
+                "Palestinian Official Gazette Bureau"
+              ],
+              "article": "12–13",
+              "checkedAt": "2026-12-10"
+            }
+          }
+        ]
       },
       {
         "id": "EXC-005",
@@ -2854,7 +3669,36 @@
             "status": "unavailable",
             "value": null
           }
-        }
+        },
+        "generalLegal": [
+          {
+            "id": "legal_record_correction",
+            "scope": "general_legal",
+            "status": "verified",
+            "label": [
+              "المادتان 36 و37 تفرّقان بين التصحيح بحكم قضائي نهائي والاستثناءات. من الاستثناءات الأخطاء المادية، التي تُراجع بطلب إلى لجنة الأحوال المدنية مع الوثائق الثبوتية.",
+              "Articles 36 and 37 distinguish corrections requiring a final court ruling from exceptions. Clerical errors are among the exceptions and are reviewed by a Civil Affairs committee with supporting documents."
+            ],
+            "topics": [
+              "steps",
+              "documents",
+              "authority"
+            ],
+            "source": {
+              "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+              "title": [
+                "قانون الأحوال المدنية رقم 2 لسنة 1999",
+                "Civil Affairs Law No. 2 of 1999"
+              ],
+              "authority": [
+                "ديوان الجريدة الرسمية الفلسطيني",
+                "Palestinian Official Gazette Bureau"
+              ],
+              "article": "36–37",
+              "checkedAt": "2026-12-10"
+            }
+          }
+        ]
       },
       {
         "id": "EXC-006",
@@ -2931,7 +3775,36 @@
             "status": "unavailable",
             "value": null
           }
-        }
+        },
+        "generalLegal": [
+          {
+            "id": "legal_certificates",
+            "scope": "general_legal",
+            "status": "verified",
+            "label": [
+              "تجيز المادة 7(2) طلب الشهادات والمستخرجات المتعلقة بصاحب الطلب أو أصوله أو فروعه أو زوجه. يُحدَّد الرسم والمدة بنظام، وهما غير محددين في هذه المادة.",
+              "Article 7(2) allows applicants to request civil certificates and extracts relating to themselves, ascendants, descendants or spouses. The fee and timing are set by regulation and are not specified in this article."
+            ],
+            "topics": [
+              "eligibility",
+              "steps",
+              "application"
+            ],
+            "source": {
+              "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+              "title": [
+                "قانون الأحوال المدنية رقم 2 لسنة 1999",
+                "Civil Affairs Law No. 2 of 1999"
+              ],
+              "authority": [
+                "ديوان الجريدة الرسمية الفلسطيني",
+                "Palestinian Official Gazette Bureau"
+              ],
+              "article": "7(2)",
+              "checkedAt": "2026-12-10"
+            }
+          }
+        ]
       }
     ]
   }

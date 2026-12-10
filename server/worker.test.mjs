@@ -21,10 +21,10 @@ function model(t,route,assertPrompt=()=>{}){
  });
 }
 const scenarios=[
- ['كم تكلفة تجديد الهوية؟',{intent:'fee',service:'identity',variant:'renew'},/غير مؤكدة/,/Dept_ID=1/],
- ['فقدت هويتي، شو أعمل؟',{intent:'lost',service:'identity',variant:'lost'},/غير مؤكدة/,/SEQ_ID=4/],
+ ['كم تكلفة تجديد الهوية؟',{intent:'fee',service:'identity',variant:'renew'},/وين رح تقدّم/,null],
+ ['فقدت هويتي، شو أعمل؟',{intent:'lost',service:'identity',variant:'lost'},/محضر بأقرب مركز شرطة/,/MergedLegislations/],
  ['كيف أستعيد شهادة ميلاد مفقودة في غزة؟',{intent:'lost',service:'birth',variant:'duplicate'},/إذا فقدت النسخة/,/SEQ_ID=21/],
- ['عندي اختلاف بالاسم بين وثيقتين، كيف أتصرف؟',{intent:'mismatch',service:'none'},/الجهتين المصدرتين/,/eportal/],
+ ['عندي اختلاف بالاسم بين وثيقتين، كيف أتصرف؟',{intent:'mismatch',service:'none'},/الجهتين المصدرتين/,/MergedLegislations/],
  ['هل بتقدر تفحص صورة وثيقة؟',{intent:'analysis',service:'none'},/غير متصل/,null],
  ['اريد بيانات هوية أختي',{intent:'family_private',service:'family'},/محجوبة/,null],
  ['What are the fees for a standard passport renewal in Gaza?',{intent:'fee',service:'passport',variant:'renew'},/35 JOD/,/SEQ_ID=40/],
@@ -37,7 +37,7 @@ for(const [question,route,answer,url] of scenarios){
   assert.equal(res.status,200);
   const result=await res.json();
   assert.match(result.blocks.map(b=>b.text).join('\n'),answer);
-  if(url){assert.match(result.sources[0].url,url);assert.match(result.sources[0].verifiedAt,/^2026-12-10$/);}
+  if(url){const source=result.sources.find(s=>url.test(s.url));assert.ok(source);assert.match(source.verifiedAt,/^2026-12-10$/);}
   else assert.equal(result.sources.length,0);
  });
 }
@@ -260,6 +260,44 @@ test('A slow primary gets one bounded fallback attempt',async t=>{
  assert.equal(requests.length,3);
 });
 
+test('Lost ID composes cited legal guidance and still asks for filing jurisdiction',async t=>{
+ model(t,{intent:'lost',service:'identity',variant:'lost',response:[
+  {kind:'paragraph',ref:'legal_id_loss_report',text:'بحسب القانون: {legal_id_loss_report}'}
+ ]},prompt=>{
+  assert.equal(prompt.retrieved.evidence[0].scope,'general_legal');
+  assert.equal(prompt.retrieved.evidence[0].id,'legal_id_loss_report');
+ });
+ const response=await call(['ضاعت هويتي، شو أعمل؟']);
+ assert.equal(response.status,200);
+ const reply=await response.json();
+ assert.equal(reply.composition,'grounded_sections');
+ assert.equal(reply.route.record,'ID-002');
+ assert.equal(reply.blocks.filter(b=>b.text.includes('أقرب مركز شرطة')).length,1);
+ assert.match(reply.blocks.at(-1).text,/وين رح تقدّم/);
+ assert.match(reply.sources[0].title,/49/);
+ assert.doesNotMatch(JSON.stringify(reply),/2764/);
+});
+
+test('Model can compose and cite multiple verified sections without omitting other requested evidence',async t=>{
+ model(t,{intent:'fee',service:'passport',variant:'renew',response:[
+  {kind:'paragraph',ref:'fee',text:'رسوم المعاملة هي {fee}.'},
+  {kind:'list',ref:'documents',text:''}
+ ]});
+ const result=await (await call(['شو الوثائق المطلوبة وكم الرسوم لتجديد الجواز في غزة؟'])).json();
+ assert.equal(result.composition,'grounded_sections');
+ assert.match(result.blocks[0].text,/35/);
+ assert.equal(result.blocks.filter(b=>b.type==='bullet').length,6);
+ assert.ok(result.sources[0].fields.includes('documents'));
+});
+
+test('Unverified sections cannot replace the law or the missing scope prompt',async t=>{
+ model(t,{intent:'lost',service:'identity',variant:'lost',response:[
+  {kind:'paragraph',ref:'fee',text:'رسوم المعاملة هي {fee}.'}
+ ]});
+ const result=await (await call(['ضاعت هويتي، شو أعمل؟'])).json();
+ assert.equal(result.composition,'evidence_blocks');
+ assert.match(result.blocks.map(b=>b.text).join(' '),/أقرب مركز شرطة.*وين رح تقدّم/);
+});
 test('Primary quota switches once to verified Flash Lite fallback and respects cooldowns',async t=>{
  const requests=[];
  t.mock.method(globalThis,'fetch',async (url,init)=>{

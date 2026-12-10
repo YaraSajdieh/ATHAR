@@ -154,3 +154,32 @@ test('Same procedure can offer different independently scoped fees',()=>{
  assert.match(text(changed),/88 ILS/);
  assert.doesNotMatch(text(changed),/35/);
 });
+
+test('Lost-ID law is independent of filing jurisdiction without borrowing local processes',()=>{
+ const first=ask('ضاعت هويتي، شو أعمل؟');
+ assert.equal(first.route.record,'ID-002');
+ assert.match(first.clarification,/الضفة الغربية.*قطاع غزة/);
+ assert.match(text(first),/أقرب مركز شرطة.*15 يومًا/);
+ assert.doesNotMatch(JSON.stringify(first),/2764/);
+ const west=ask('بالضفة',first.route);
+ assert.equal(west.route.record,'ID-002');
+ assert.equal(west.route.jurisdiction,'west_bank');
+ assert.match(text(west),/ماذا ينص القانون/);
+ const fee=ask('وقديش الرسوم؟',west.route);
+ assert.equal(fee.route.jurisdiction,'west_bank');
+ assert.match(text(fee),/غير مؤكدة.*الرسوم/);
+ assert.equal(fee.evidence.length,0);
+});
+
+test('An unknown service jurisdiction still triggers a filing question',()=>{
+ assert.match(ask('بدي أطلع رخصة لأول مرة').clarification,/وين رح تقدّم/);
+});
+
+test('Overseas ID guidance uses the scope-specific article only when applicable',()=>{
+ const noScope=ask('ضاعت هويتي');
+ assert.doesNotMatch(text(noScope),/المادة 46/);
+ const overseas=ask('بدي أقدم عبر السفارة',noScope.route);
+ assert.equal(overseas.route.jurisdiction,'abroad');
+ assert.match(text(overseas),/المادة 46/);
+ assert.match(text(overseas),/الممثليات الفلسطينية/);
+});

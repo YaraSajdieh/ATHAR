@@ -216,13 +216,13 @@ export function retrieveAssistant(knowledge,{turns,context={},semantic={},lang='
   record=null;
  }
  const needsVariant=!record&&['identity','passport'].includes(service);
- const askScope=record&&record.jurisdiction!=='unknown'&&!assistantScopes.includes(scope)&&record.group!=='recovery';
+ const askScope=Boolean(record&&!assistantScopes.includes(scope)&&record.group!=='recovery'&&record.id!=='LAND-003');
  const clarification=local?'':independent?t('ذكرت أكثر من معاملة. بأي واحدة نبدأ؟','You mentioned more than one service. Which should we start with?'):needsVariant?service==='identity'?
   t('هل الهوية قديمة أو تالفة، أم مفقودة، أم تريد تعديل بياناتها؟','Is the card worn or damaged, lost, or do you need to correct its details?'):
   t('هل تريد إصدار جواز لأول مرة، تجديده، أم استبدال جواز مفقود أو تالف؟','Is this a first passport, a renewal, or a replacement for a lost or damaged passport?'):
   askScope?t('وين رح تقدّم المعاملة: بالضفة الغربية، بقطاع غزة، أو عبر بعثة فلسطينية بالخارج؟','Where will you apply: the West Bank, Gaza, or through a Palestinian mission abroad?'):
   !record?t('أي وثيقة أو معاملة بتقصد؟','Which document or service do you mean?'):'';
- return {route,record,clarification,candidates:ranked.slice(0,5).filter(x=>x.score>=7).map(({r})=>r.id)};
+ return {route,record,clarification,askScope,candidates:ranked.slice(0,5).filter(x=>x.score>=7).map(({r})=>r.id)};
 }
 
 function officialAssistantUrl(value){
@@ -240,6 +240,17 @@ export function validateAssistantKnowledge(knowledge){
    !Array.isArray(r.aliases)||!r.aliases.every(x=>typeof x==='string')||![...assistantScopes,'unknown'].includes(r.jurisdiction)||
    !r.source||!officialAssistantUrl(r.source.url)||!/^\d{4}-\d{2}-\d{2}$/.test(r.source.checkedAt))throw Error('Invalid catalog record '+r.id);
   ids.add(r.id);
+  const legalIds=new Set();
+  for(const claim of r.generalLegal||[]){
+   if(!/^legal_[a-z0-9_]+$/.test(claim.id)||legalIds.has(claim.id)||!bilingual(claim.label)||
+    claim.scope!=='general_legal'||claim.status!=='verified'||!officialAssistantUrl(claim.source?.url)||
+    !bilingual(claim.source.title)||!bilingual(claim.source.authority)||
+    !/^\d{4}-\d{2}-\d{2}$/.test(claim.source.checkedAt)||
+    typeof claim.source.article!=='string'||!claim.source.article.trim()||
+    !Array.isArray(claim.topics)||!claim.topics.length||claim.topics.some(field=>!Object.hasOwn(assistantFields,field))||
+    claim.appliesTo?.some(scope=>!assistantScopes.includes(scope)))throw Error('Invalid legal evidence '+r.id);
+   legalIds.add(claim.id);
+  }
   for(const [field,x] of Object.entries(r.fields)){
    if(!['verified','conflicting','partially_verified','unverified','unavailable'].includes(x.status)||
     x.status==='verified'&&(x.value===null||!officialAssistantUrl(x.source)))throw Error('Invalid catalog field '+r.id+' '+field);
@@ -276,16 +287,16 @@ const recoverySteps={
  ['تواصل مع الجهتين المصدرتين لمعرفة مسار التصحيح.','Ask the issuing authorities which correction procedure applies.']
  ]
 };
-export function composeRetrieved({route,record,clarification},lang){
+export function composeRetrieved({route,record,clarification,askScope},lang){
  const t=(ar,en)=>lang==='ar'?ar:en;
  const pick=value=>Array.isArray(value)?t(...value):String(value??'');
  const blocks=[], sources=[], evidence=[];
- const add=(text,type='text')=>{if(text)blocks.push({type,text});};
+ const add=(text,type='text',claim)=>{if(text)blocks.push({type,text,...(claim?{claim}:{})});};
  const finish=extra=>({route,blocks,sources,requiredCategories:[],evidence,...extra});
  if(['readiness','wallet','expiry','reminders','plans'].includes(route.intent))return finish();
  if(route.intent==='family_private'){add(t('سجلات العائلة محجوبة عن المساعد. بقدر أساعدك بالإجراءات العامة.','Family records are unavailable to the assistant. I can explain public procedures.'));return finish();}
  if(route.intent==='analysis'){add(t('فحص الصور وملفات PDF غير متصل. تقدر تراجع التفاصيل اللي سجّلتها بالمحفظة.','Image and PDF analysis is unavailable. You can review recorded details in the wallet.'));return finish();}
- if(clarification){add(clarification);return finish();}
+ if(clarification&&!askScope){add(clarification);return finish();}
  if(!record)return finish();
  const title=pick(record.title);
  const scope=scopeLabels[route.jurisdiction]?pick(scopeLabels[route.jurisdiction]):'';
@@ -309,6 +320,35 @@ export function composeRetrieved({route,record,clarification},lang){
   const authority=pick(sourceAuthority(url));
   sources.push({url,title:authority+' · '+title,authority,verifiedAt,fields:field?[field]:[]});
  };
+ const topics=route.fields.length?route.fields:null;
+ const legal=(record.generalLegal||[]).filter(claim=>
+  (!claim.appliesTo||claim.appliesTo.includes(route.jurisdiction))&&
+  (topics?topics.some(field=>claim.topics.includes(field)):claim.topics.some(field=>field!=='duration')));
+ if(legal.length){
+  add(t('ماذا ينص القانون؟','What the law provides'),'heading','legal_heading');
+  for(const claim of legal){
+   const {source}=claim;
+   const article=source.article;
+   const articleLabel=t('المادة '+article,'Article '+article);
+   let citation=sources.find(s=>s.url===source.url);
+   if(!citation){
+    citation={url:source.url,title:pick(source.title),authority:pick(source.authority),
+     verifiedAt:source.checkedAt,fields:[],articles:[]};
+    sources.push(citation);
+   }
+   citation.fields.push(claim.id);
+   if(!citation.articles.includes(article))citation.articles.push(article);
+   const line=pick(claim.label);
+   evidence.push({id:claim.id,scope:'general_legal',label:articleLabel,lines:[line]});
+   add(line,'bullet',claim.id);
+  }
+  for(const citation of sources)if(citation.articles){
+   citation.title+=' · '+t('المادة','Art.')+' '+citation.articles.join('، ');
+  }
+  add(t('هذه الأحكام لا تؤكد توفر الخدمة أو الرسوم أو طريقة التقديم في مكانك اليوم.',
+   'These provisions do not confirm current service availability, fees, or how to file locally.'),'warning');
+ }
+ if(askScope){add(clarification);return finish();}
  const fields=route.fields.length?route.fields:record.group==='recovery'?[]:['authority','location','documents','steps'];
  const missing=[];
  for(const field of fields){
@@ -323,12 +363,12 @@ export function composeRetrieved({route,record,clarification},lang){
   const lines=field==='documents'?item.value.map(d=>pick(d.label)+(d.when?t(' (بحسب الحالة)',' (if applicable)'):'')):
    field==='fee'?[String(fee.amount)+' '+(fee.currency==='JOD'?t('دينار أردني','JOD'):fee.currency)]:
    [pick(item.value)];
-  evidence.push({id:field,label,lines});
+  evidence.push({id:field,scope:'procedure',label,lines});
   if(field==='documents'||field==='steps'){
-   add(label,'heading');lines.forEach(line=>add(line,field==='steps'?'step':'bullet'));
-  }else add(label+' · '+lines[0],field==='fee'?'fee':'text');
+   add(label,'heading',field);lines.forEach(line=>add(line,field==='steps'?'step':'bullet',field));
+  }else add(label+' · '+lines[0],field==='fee'?'fee':'text',field);
  }
- if(evidence.length&&sameScope&&scope)add(t('نطاق المعلومات الموثقة: '+scope+'.','Verified information applies to '+scope+'.'));
+ if(evidence.some(claim=>claim.scope==='procedure')&&sameScope&&scope)add(t('نطاق المعلومات الموثقة: '+scope+'.','Verified information applies to '+scope+'.'));
  if(missing.length){
   const unknown=missing.filter(x=>!x.conflict).map(x=>pick(assistantFields[x.field]));
   const conflicting=missing.filter(x=>x.conflict).map(x=>pick(assistantFields[x.field]));
@@ -346,7 +386,7 @@ export function composeRetrieved({route,record,clarification},lang){
  }
  if(record.id==='CIV-002'&&sameScope&&fields.includes('documents'))
   add(t('إذا فقدت النسخة المطلوبة، اسأل المديرية عن البديل المقبول.','If you lost the required copy, ask the office what alternative it accepts.'));
- if(record.id==='ID-002'&&route.intent==='lost')
+ if(record.id==='ID-002'&&route.intent==='lost'&&!legal.length)
   add(t('جهّز أي نسخة بقيت معك واسأل الأحوال المدنية في مكان تقديمك عما يمكن تقديمه عند فقدان الأصل.','Gather any remaining copy and ask Civil Affairs where you will apply what it accepts when the original is lost.'));
  // Cite every displayed claim, including optional card fields, and merge fields
  // that share a source so the same link is listed only once.
