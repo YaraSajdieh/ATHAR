@@ -1314,7 +1314,12 @@ function chatMessage(m,index,last){
  const engine=m.result?.mode==='gemini'?T('بمساعدة Gemini','Gemini-assisted'):fallback;
  const actions=report?.links||(intent==='analysis'?[walletAction()]:
   !m.result?.serviceCard&&['fee','duration','requirements','procedure','lost','mismatch'].includes(intent)?[readinessAction(m.result.route.service,m.result.route.record)]:[]);
- const next=last&&!chatting?m.result?.next||[]:[];
+ const options=last&&!chatting&&Array.isArray(m.result?.clarificationOptions)
+  ?m.result.clarificationOptions.filter(p=>typeof p?.label==='string'&&p.label.trim()&&typeof p.message==='string'&&p.message.trim())
+  :[];
+ const next=last&&!chatting&&!options.length?m.result?.next||[]:[];
+ const choices=options.length?`<div class="assistant-followups assistant-choices" role="group" aria-label="${T('خيارات التوضيح','Clarification choices')}">
+   ${options.map(p=>btn('suggest-followup',p.label,'','secondary',p.message)).join('')}</div>`:'';
  return `<article class="chat-message assistant-response"><img src="/mark.svg" width="30" height="30" alt="" class="assistant-message-avatar">
  <div class="assistant-answer-wrap"><div class="bubble chat-answer" dir="auto">
  ${engine?`<span class="assistant-mode ${fallback?'is-guide':''}">${esc(engine)}</span>`:''}
@@ -1322,7 +1327,7 @@ function chatMessage(m,index,last){
  ${report?`<div class="chat-local assistant-readiness-card">${intent==='readiness'?'<h3>'+T('ملخص جاهزيتك','Readiness summary')+'</h3>':''}${state.walletChat?`<span class="small muted">${report.ai?T('الأولوية رتّبها Gemini · الحقائق محسوبة من بياناتك','Priority selected by Gemini · facts calculated from your records'):T('بيانات محسوبة داخل هذا المتصفح','Calculated from data in this browser')}</span>`:''}${report.blocks?chatBlocks(report.blocks):`<p>${esc(report.text)}</p>`}</div>`:''}
  ${assistantServiceCard(m.result?.serviceCard)}
  ${references?`<details class="chat-references"><summary>${T('المصادر الرسمية','Official sources')}</summary><ul>${references}</ul></details>`:''}
- ${chatActions(actions)}</div>
+ ${chatActions(actions)}</div>${choices}
  <div class="assistant-message-tools" aria-label="${T('أدوات الرد','Reply tools')}">
  ${btn('copy-reply',T('نسخ','Copy'),'','ghost',index)}
  ${last&&m.result&&!m.local&&!chatting?btn('regenerate',T('أعد صياغة الرد','Regenerate'),'','ghost',index):''}
@@ -1470,7 +1475,7 @@ async function requestChat(replaceIndex=null){
  const linked=assistantThread().linked;
  const requestedRecord=linked?.record;
  const context=previous?{intent:previous.intent,service:previous.service,variant:previous.variant,target:previous.target,
-  record:previous.record,jurisdiction:previous.jurisdiction,fields:previous.fields}:{};
+  record:previous.record,jurisdiction:previous.jurisdiction,fields:previous.fields,pending:previous.pending,pendingRetried:previous.pendingRetried}:{};
  if(requestedRecord&&!previous){
   context.record=requestedRecord;
   context.target='';

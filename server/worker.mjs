@@ -255,6 +255,10 @@ async function processInput(input,env){
   if(context.variant==='none')context.variant=recordVariant(record)||'none';
  }
  if(assistantScopes.includes(last.jurisdiction))context.jurisdiction=last.jurisdiction;
+ if(['variant','jurisdiction','service','ambiguous'].includes(last.pending)){
+  context.pending=last.pending;
+  if(last.pendingRetried===true)context.pendingRetried=true;
+ }
  if(Array.isArray(last.fields))context.fields=[...new Set(last.fields.filter(f=>Object.hasOwn(assistantFields,f)))].slice(0,5);
  const turns=input.turns.slice(-3).map((turn,i,all)=>redact(i===all.length-1?turn:turn.slice(0,360)));
  const lang=input.lang==='en'?'en':'ar';
@@ -267,6 +271,8 @@ async function processInput(input,env){
  if(!env.GEMINI_API_KEY)return knowledge('unconfigured');
  // A clear privacy request never has to reach the provider.
  if(['analysis','family_private'].includes(draft.route.intent))return knowledge('local');
+ // Explicit short answers are resolved from the previous question and the catalog.
+ if(draft.deterministicClarification)return knowledge('clarification');
  try{
   const {model,parsed}=await modelJSON(routingPrompt,{
    lang,previous:context,visitorMessages:turns,

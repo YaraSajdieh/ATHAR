@@ -21,7 +21,7 @@ function model(t,route,assertPrompt=()=>{}){
  });
 }
 const scenarios=[
- ['كم تكلفة تجديد الهوية؟',{intent:'fee',service:'identity',variant:'renew'},/وين رح تقدّم/,null],
+ ['كم تكلفة تجديد الهوية؟',{intent:'fee',service:'identity',variant:'renew'},/هل الهوية قديمة/,null],
  ['فقدت هويتي، شو أعمل؟',{intent:'lost',service:'identity',variant:'lost'},/محضر بأقرب مركز شرطة/,/MergedLegislations/],
  ['كيف أستعيد شهادة ميلاد مفقودة في غزة؟',{intent:'lost',service:'birth',variant:'duplicate'},/إذا فقدت النسخة/,/SEQ_ID=21/],
  ['عندي اختلاف بالاسم بين وثيقتين، كيف أتصرف؟',{intent:'mismatch',service:'none'},/الجهتين المصدرتين/,/MergedLegislations/],
@@ -297,6 +297,88 @@ test('Unverified sections cannot replace the law or the missing scope prompt',as
  const result=await (await call(['ضاعت هويتي، شو أعمل؟'])).json();
  assert.equal(result.composition,'evidence_blocks');
  assert.match(result.blocks.map(b=>b.text).join(' '),/أقرب مركز شرطة.*وين رح تقدّم/);
+});
+test('The exact lost-ID conversation advances from reason to filing region and clears the pending state',async t=>{
+ model(t,{intent:'procedure',service:'identity',variant:'renew'});
+ const first=await (await call(['كيف اجدد هويتي'])).json();
+ assert.equal(first.route.pending,'variant');
+ assert.ok(first.clarificationOptions.some(choice=>choice.label==='مفقودة'));
+ t.mock.restoreAll();
+ let upstreamCalls=0;
+ t.mock.method(globalThis,'fetch',async()=>{
+  upstreamCalls++;
+  throw Error('The short choice must be resolved before consulting the model');
+ });
+ const lost=await (await call(['كيف اجدد هويتي','مفقودة'],fixtureKey,{body:{context:first.route}})).json();
+ assert.equal(lost.route.record,'ID-002');
+ assert.equal(lost.route.pending,'jurisdiction');
+ assert.notEqual(lost.blocks.at(-1).text,first.blocks.at(-1).text);
+ assert.match(lost.blocks.map(block=>block.text).join(' '),/أقرب مركز شرطة/);
+ assert.ok(lost.clarificationOptions.some(choice=>/غزة/.test(choice.label)));
+ const filed=await (await call(['كيف اجدد هويتي','مفقودة','الضفة'],fixtureKey,{body:{context:lost.route}})).json();
+ assert.equal(filed.route.record,'ID-002');
+ assert.equal(filed.route.jurisdiction,'west_bank');
+ assert.ok(!filed.route.pending);
+ assert.equal(upstreamCalls,0);
+});
+for(const [message,id] of [['مفقودة','ID-002'],['تالفة','ID-003'],['قديمة','ID-004'],['تعديل البيانات','ID-005']]){
+ test('Typed and clickable identity choice resolves: '+message,async()=>{
+  const first=await (await call(['كيف اجدد هويتي'],{})).json();
+  const button=first.clarificationOptions.find(choice=>choice.label===message);
+  assert.ok(button);
+  for(const input of [message,button.message]){
+   const reply=await (await call([input],{},{body:{context:first.route}})).json();
+   assert.equal(reply.route.record,id);
+   assert.equal(reply.route.pending,'jurisdiction');
+  }
+ });
+}
+for(const [message,region] of [['غزة','gaza'],['الضفة','west_bank']]){
+ test('A geographic choice resolves the same service: '+message,async()=>{
+  const pending=await (await call(['هويتي مفقودة'],{})).json();
+  const next=await (await call([message],{},{body:{context:pending.route}})).json();
+  assert.equal(next.route.record,'ID-002');
+  assert.equal(next.route.jurisdiction,region);
+  assert.ok(!next.route.pending);
+  assert.doesNotMatch(next.blocks.map(block=>block.text).join(' '),/وين رح تقدّم/);
+ });
+}
+test('An unclear short answer produces a targeted prompt rather than repeating the original question',async()=>{
+ const first=await (await call(['كيف اجدد هويتي'],{})).json();
+ const next=await (await call(['مش متأكد'],{},{body:{context:first.route}})).json();
+ assert.equal(next.route.pending,'variant');
+ assert.notEqual(next.blocks.at(-1).text,first.blocks.at(-1).text);
+ assert.ok(next.clarificationOptions.length);
+});
+test('Repeated unclear answers stop the question loop and retain working choices',async()=>{
+ const first=await (await call(['كيف اجدد هويتي'],{})).json();
+ const nudged=await (await call(['مش متأكد'],{},{body:{context:first.route}})).json();
+ assert.equal(nudged.route.pendingRetried,true);
+ const paused=await (await call(['مش متأكد'],{},{body:{context:nudged.route}})).json();
+ assert.match(paused.blocks.at(-1).text,/الخيارات بتضل متاحة/);
+ assert.ok(paused.clarificationOptions.length);
+ const next=await (await call(['مفقودة'],{},{body:{context:paused.route}})).json();
+ assert.equal(next.route.record,'ID-002');
+ assert.equal(next.route.pending,'jurisdiction');
+ assert.equal(next.route.pendingRetried,undefined);
+});
+test('Old stored conversations resolve a bare Arabic answer without trusting the former inferred renewal',async t=>{
+ let upstreamCalls=0;
+ t.mock.method(globalThis,'fetch',async()=>{upstreamCalls++;throw Error('unexpected request');});
+ const result=await (await call(['كيف اجدد هويتي','مفقودة'],fixtureKey,{body:{
+  context:{service:'identity',variant:'renew',intent:'procedure'}
+ }})).json();
+ assert.equal(result.route.record,'ID-002');
+ assert.equal(result.route.pending,'jurisdiction');
+ assert.equal(upstreamCalls,0);
+});
+test('Negating a clarification option does not confirm that case',async()=>{
+ const first=await (await call(['كيف اجدد هويتي'],{})).json();
+ const reply=await (await call(['مش مفقودة'],{},{body:{context:first.route}})).json();
+ assert.equal(reply.route.pending,'variant');
+ assert.equal(reply.route.record,undefined);
+ const correction=await (await call(['مش مفقودة، تالفة'],{},{body:{context:first.route}})).json();
+ assert.equal(correction.route.record,'ID-003');
 });
 test('Primary quota switches once to verified Flash Lite fallback and respects cooldowns',async t=>{
  const requests=[];

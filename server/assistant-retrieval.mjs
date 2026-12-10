@@ -106,7 +106,7 @@ function typoService(text){
  return Object.keys(typoTerms).find(service=>words.some(word=>typoTerms[service].some(term=>oneEditApart(word,term))));
 }
 function assistantCase(text,service){
- if(/ضاع|ضياع|ضايع|ضيعت|فقد|فاقد|lost|missing/u.test(text))return service==='birth'?'duplicate':'lost';
+ if(/ضاع|ضياع|ضايع|ضيعت|فقد|فاقد|مفقود|lost|missing/u.test(text))return service==='birth'?'duplicate':'lost';
  if(/تالف|تلف|ممزع|damag/u.test(text))return 'damaged';
  if(/تصحيح|تعديل|صحح|correct|mismatch/u.test(text))return 'correction';
  if(/لاول|اول مره|(?:^| )جديد(?: |$)|first|initial/u.test(text))return 'first';
@@ -147,17 +147,45 @@ function separateRequests(text){
  const clauses=text.split(/ (?=(?:و(?:بدي|بدنا|اريد|عايز|حاب|كيف|شو|وين|قديش|كم|كمان|ايضا)|كمان|and (?:also|how|what|where|i (?:need|want))))/u);
  return clauses.length>1&&clauses.every(clause=>topics.some(([,pattern])=>pattern.test(clause)));
 }
+const clarificationChoices={
+ jurisdiction:[['الضفة الغربية','West Bank'],['قطاع غزة','Gaza'],['خارج فلسطين','Abroad']],
+ identity:[['مفقودة','Lost'],['تالفة','Damaged'],['قديمة','Worn'],['تعديل البيانات','Change details'],['إصدار لأول مرة','First issuance']],
+ passport:[['إصدار لأول مرة','First issuance'],['تجديد','Renewal'],['مفقود','Lost'],['تالف','Damaged'],['تعديل البيانات','Change details']],
+ service:[['الهوية الشخصية','Identity card'],['جواز السفر','Passport'],['شهادة الميلاد','Birth certificate'],['رخصة القيادة','Driving licence']]
+};
+function clarificationSlot(text){
+ const answer=text.replace(/^(?:(?:قصدي|قصدت|يعني|هي|هو|بالنسبه الي|i mean|it is|it s) )+/u,'');
+ if(/^(?:مفقوده?|ضايعه?|ضاعت?|بدل فاقد|lost|missing)$/u.test(answer))return 'lost';
+ if(/^(?:تالفه?|تلفت?|ممزقه?|بدل تالف|damaged)$/u.test(answer))return 'damaged';
+ if(/^(?:قديمه?|باليه?|منتهيه?|تجديد|worn|expired|renew|renewal)$/u.test(answer))return 'renew';
+ if(/^(?:تعديل(?: البيانات| الاسم)?|تصحيح(?: البيانات| الاسم)?|change details|correct details|correction)$/u.test(answer))return 'correction';
+ if(/^(?:اول مره|لاول مره|اصدار لاول مره|first(?: issuance)?)$/u.test(answer))return 'first';
+ return 'none';
+}
+function shortScope(text){
+ const answer=text.replace(/^(?:(?:قصدي|قصدت|يعني|i mean|in|في) )+/u,'');
+ if(/^(?:ب?(?:قطاع )?غزه|gaza)$/u.test(answer))return 'gaza';
+ if(/^(?:ب?(?:ال)?ضفه(?: الغربيه)?|(?:the )?west bank)$/u.test(answer))return 'west_bank';
+ if(/^(?:خارج فلسطين|برا فلسطين|بالخارج|(?:ال)?سفاره|(?:ال)?بعثه|abroad|outside palestine|embassy)$/u.test(answer))return 'abroad';
+ return undefined;
+}
 const assistantIndexes=new WeakMap();
 export function retrieveAssistant(knowledge,{turns,context={},semantic={},lang='ar'}){
  const t=(ar,en)=>lang==='ar'?ar:en;
  const text=assistantNormalize(turns.at(-1));
  const earlier=assistantNormalize(turns.at(-2));
  const focal=text.split(/ (?:بس|لكن|انما|but) /u).at(-1);
- const previousService=context.service&&context.service!=='none'?context.service:undefined;
+ const priorPending=['variant','jurisdiction','service','ambiguous'].includes(context.pending)?context.pending:null;
+ const selectingService=priorPending==='ambiguous'||priorPending==='service';
+ const previousService=!selectingService&&context.service&&context.service!=='none'?context.service:undefined;
+ const earlierService=!selectingService&&Object.keys(serviceTerms).find(service=>serviceTerms[service].test(earlier));
  const focalService=Object.keys(serviceTerms).find(service=>serviceTerms[service].test(focal));
  const explicitService=focalService||
   Object.keys(serviceTerms).find(service=>serviceTerms[service].test(text))||(!previousService&&typoService(text));
- const scope=assistantJurisdiction(text)||context.jurisdiction||assistantJurisdiction(earlier);
+ const activeService=previousService||earlierService;
+ const explicitScope=shortScope(text)||assistantJurisdiction(text);
+ const sameTopic=!explicitService||!activeService||explicitService===activeService;
+ const scope=explicitScope||(sameTopic&&!selectingService?(context.jurisdiction||assistantJurisdiction(earlier)):undefined);
  const permissionIntent=/صور|ملف pdf|ocr|scan.*document/u.test(text)&&/فحص|تحلل|تقرا|scan|analy/u.test(text)?'analysis':
   /(?:اريد|جيب|اعرض|ورجيني|show).*(?:اختي|اخوي|ابني|زوجتي|اختك|sister|brother).*(?:بيانات|رقم)|(?:بيانات|رقم|معلومات).*(?:اختي|اخوي|زوجتي|sister|brother)/u.test(text)?'family_private':
   /تذكير|reminder|notification/u.test(text)?'reminders':
@@ -165,21 +193,25 @@ export function retrieveAssistant(knowledge,{turns,context={},semantic={},lang='
   /شو المعاملات.*ما خلص|خططي|saved plans|my plans/u.test(text)?'plans':
   /الوثايق.*انتها|الوثائق.*تنتهي|expiring.*documents|expiry dates/u.test(text)?'expiry':
   /المحفظه|my wallet|وثايقي المسجله/u.test(text)?'wallet':null;
- const service=explicitService||previousService||Object.keys(serviceTerms).find(s=>serviceTerms[s].test(earlier))||
+ const service=explicitService||activeService||
   (semantic.service&&semantic.service!=='none'?semantic.service:'none');
- const focalVariant=assistantCase(focal,service);
+ const slot=priorPending==='variant'||!explicitService&&activeService?clarificationSlot(text):'none';
+ const confirmedFocal=focal.replace(/(?:^| )(?:مش|مو|غير|ليست?|not) (?:مفقوده?|ضايعه?|تالفه?|قديمه?|باليه?|lost|missing|damaged|worn)(?= |$)/gu,' ');
+ const focalVariant=slot==='lost'&&service==='birth'?'duplicate':slot!=='none'?slot:assistantCase(confirmedFocal,service);
  const earlierClause=focal===text?'':text.slice(0,text.length-focal.length);
  // A contrast clause may correct only where to file and leave the procedure intact.
  const variantText=focalVariant==='none'&&!focalService&&serviceTerms[service]?.test(earlierClause)?
   assistantCase(earlierClause,service):focalVariant;
- const contextVariant=variantText!=='none'?variantText:
-  !explicitService||explicitService===previousService?(context.variant&&context.variant!=='none'?context.variant:assistantCase(earlier,service)):
-  'none';
+ const canReuseVariant=sameTopic&&!selectingService&&priorPending!=='variant';
+ const contextVariant=variantText!=='none'?variantText:canReuseVariant?
+  (context.variant&&context.variant!=='none'?context.variant:assistantCase(earlier,service)):'none';
  const inferred=service==='birth'&&/شهاده ميلاد|birth certificate/u.test(text)?'first':'none';
- const variant=contextVariant==='none'&&semantic.variant&&semantic.variant!=='none'?semantic.variant:contextVariant==='none'?inferred:contextVariant;
+ const variant=contextVariant==='none'&&sameTopic&&priorPending!=='variant'&&semantic.variant&&semantic.variant!=='none'?
+  semantic.variant:contextVariant==='none'?inferred:contextVariant;
  const fields=requestedFields(text);
  const followUp=!explicitService&&variantText==='none';
- if(!fields.length&&followUp&&assistantJurisdiction(text)&&Array.isArray(context.fields))fields.push(...context.fields);
+ if(!fields.length&&sameTopic&&(followUp&&explicitScope||priorPending==='variant'&&variantText!=='none')&&Array.isArray(context.fields))
+  fields.push(...context.fields);
  if(!fields.length&&semantic.intent==='fee')fields.push('fee');
  if(!fields.length&&semantic.intent==='duration')fields.push('duration');
  if(!fields.length&&semantic.intent==='requirements')fields.push('documents');
@@ -194,7 +226,7 @@ export function retrieveAssistant(knowledge,{turns,context={},semantic={},lang='
  const index=assistantIndexes.get(knowledge)||indexedRecords(knowledge);
  assistantIndexes.set(knowledge,index);
  const recovery=recoveryMatch(text)||(variant==='correction'&&/جواز/u.test(text)&&/هوي/u.test(text)?'EXC-005':null)||(service==='none'&&/ما معي الاصل|بدون الاصل|no originals/u.test(text)?'EXC-003':null)||(!explicitService&&followUp&&context.record?.startsWith('EXC-')?context.record:null);
- const hint=followUp||variantText===variant&&variant===context.variant&&service===previousService?context.record:null;
+ const hint=canReuseVariant&&(followUp||variantText===variant&&variant===context.variant&&service===previousService)?context.record:null;
  const ranked=assistantRank(index,text,service,variant,scope,recovery||hint);
  let record=index.find(({r})=>r.id===recovery)?.r;
  const compatible=ranked.filter(({r,score})=>score>=10&&
@@ -204,7 +236,7 @@ export function retrieveAssistant(knowledge,{turns,context={},semantic={},lang='
  if(!record&&hint&&!compatible.some(({r})=>r.id!==hint&&r.jurisdiction===scope&&r.base===service&&recordVariant(r)===variant)&&compatible.some(({r})=>r.id===hint)&&!(hint==='PASS-003'&&scope==='abroad')&&!(hint==='PASS-005'&&scope&&scope!=='abroad'))
   record=index.find(({r})=>r.id===hint)?.r;
  if(!record&&compatible.length&&compatible[0].score>(compatible[1]?.score??0))record=compatible[0].r;
- if(variant==='renew'&&service==='identity'&&!/بالي|قديم|worn/u.test(text)&&!hint&&!fields.includes('fee'))record=null;
+ if(variant==='renew'&&service==='identity'&&!/بالي|قديم|worn/u.test(text)&&slot!=='renew'&&!hint)record=null;
  if(service==='passport'&&scope==='abroad'&&variant==='lost')record=index.find(({r})=>r.id==='PASS-005')?.r;
  if(record){route.record=record.id;route.service=record.base;route.variant=recordVariant(record)||variant;}
  const local=['wallet','expiry','reminders','plans','readiness','family_private','analysis'].includes(intent);
@@ -218,12 +250,38 @@ export function retrieveAssistant(knowledge,{turns,context={},semantic={},lang='
  }
  const needsVariant=!record&&['identity','passport'].includes(service);
  const askScope=Boolean(record&&!assistantScopes.includes(scope)&&record.group!=='recovery'&&record.id!=='LAND-003');
- const clarification=local?'':independent?t('ذكرت أكثر من معاملة. بأي واحدة نبدأ؟','You mentioned more than one service. Which should we start with?'):needsVariant?service==='identity'?
-  t('هل الهوية قديمة أو تالفة، أم مفقودة، أم تريد تعديل بياناتها؟','Is the card worn or damaged, lost, or do you need to correct its details?'):
-  t('هل تريد إصدار جواز لأول مرة، تجديده، أم استبدال جواز مفقود أو تالف؟','Is this a first passport, a renewal, or a replacement for a lost or damaged passport?'):
-  askScope?t('وين رح تقدّم المعاملة: بالضفة الغربية، بقطاع غزة، أو عبر بعثة فلسطينية بالخارج؟','Where will you apply: the West Bank, Gaza, or through a Palestinian mission abroad?'):
-  !record?t('أي وثيقة أو معاملة بتقصد؟','Which document or service do you mean?'):'';
- return {route,record,clarification,askScope,candidates:ranked.slice(0,5).filter(x=>x.score>=7).map(({r})=>r.id)};
+ const pending=local?null:independent||priorPending==='ambiguous'&&!explicitService?'ambiguous':
+  needsVariant?'variant':askScope?'jurisdiction':!record?'service':null;
+ if(pending)route.pending=pending;
+ if(pending==='variant')route.variant='none';
+ const scopeNames=scopeLabels[scope];
+ const repeated=Boolean(pending&&pending===priorPending&&sameTopic);
+ if(repeated)route.pendingRetried=true;
+ const pause=repeated&&context.pendingRetried===true&&!(pending==='variant'&&explicitScope&&scopeNames);
+ const prompts={
+  ambiguous:repeated?t('اختار الوثيقة اللي تحب نبدأ فيها من الخيارات.','Pick the document you would like to start with.'):
+   t('ذكرت أكثر من معاملة. بأي واحدة نبدأ؟','You mentioned more than one service. Which should we start with?'),
+  variant:repeated&&explicitScope&&scopeNames?
+   t('تمام، التقديم في '+scopeNames[0]+'. اختار الحالة المناسبة من الخيارات.','Got it, you will apply in '+scopeNames[1]+'. Choose the option that fits your case.'):
+   repeated?t('حدد نوع المعاملة من الخيارات حتى أعطيك معلومات مناسبة لحالتك.','Choose a transaction type so I can tailor the information to your case.'):
+    service==='identity'?
+     t('هل الهوية قديمة أو تالفة، أم مفقودة، أم تريد تعديل بياناتها أو إصدارها لأول مرة؟','Is the card worn, damaged, or lost? Do you want to correct the details or apply for your first card?'):
+     t('هل تريد إصدار جواز لأول مرة، تجديده، استبدال جواز مفقود أو تالف، أم تعديل بياناته؟','Is this a first passport, renewal, lost or damaged replacement, or correction?'),
+  jurisdiction:repeated?
+   t('اختار مكان التقديم من الخيارات حتى أقدر أراجع المعلومات الخاصة بمنطقتك.','Choose where you will apply so I can check information for that jurisdiction.'):
+   t('وين رح تقدّم المعاملة: بالضفة الغربية، بقطاع غزة، أو عبر بعثة فلسطينية بالخارج؟','Where will you apply: the West Bank, Gaza, or through a Palestinian mission abroad?'),
+  service:repeated?t('اكتب اسم الوثيقة أو اختار واحدة من الخيارات.','Type the document name or pick an option.'):
+   t('أي وثيقة أو معاملة بتقصد؟','Which document or service do you mean?')
+ };
+ const choiceType=pending==='variant'?service:pending==='ambiguous'?'service':pending;
+ const clarificationOptions=(clarificationChoices[choiceType]||[]).map(([ar,en])=>({label:t(ar,en),message:t(ar,en)}));
+ const isShortReply=text.split(' ').length<=5;
+ const deterministicClarification=Boolean(slot!=='none'&&activeService||shortScope(text)&&context.record||priorPending&&(
+  isShortReply||slot!=='none'||(priorPending==='jurisdiction'&&explicitScope)||selectingService&&explicitService));
+ const clarification=pause?t('ما رح أخمّن تفاصيل المعاملة. الخيارات بتضل متاحة لما تكون جاهز تكمل.',
+  'I’ll leave the transaction details open. The options are available whenever you’re ready to continue.'):prompts[pending]||'';
+ return {route,record,clarification,askScope,clarificationOptions,deterministicClarification,
+  candidates:ranked.slice(0,5).filter(x=>x.score>=7).map(({r})=>r.id)};
 }
 
 function officialAssistantUrl(value){
@@ -288,12 +346,13 @@ const recoverySteps={
  ['تواصل مع الجهتين المصدرتين لمعرفة مسار التصحيح.','Ask the issuing authorities which correction procedure applies.']
  ]
 };
-export function composeRetrieved({route,record,clarification,askScope},lang){
+export function composeRetrieved({route,record,clarification,askScope,clarificationOptions=[]},lang){
  const t=(ar,en)=>lang==='ar'?ar:en;
  const pick=value=>Array.isArray(value)?t(...value):String(value??'');
  const blocks=[], sources=[], evidence=[];
  const add=(text,type='text',claim)=>{if(text)blocks.push({type,text,...(claim?{claim}:{})});};
- const finish=extra=>({route,blocks,sources,requiredCategories:[],evidence,...extra});
+ const finish=extra=>({route,blocks,sources,requiredCategories:[],evidence,
+  ...(clarificationOptions.length?{clarificationOptions}:{}),...extra});
  if(['readiness','wallet','expiry','reminders','plans'].includes(route.intent))return finish();
  if(route.intent==='family_private'){add(t('سجلات العائلة محجوبة عن المساعد. بقدر أساعدك بالإجراءات العامة.','Family records are unavailable to the assistant. I can explain public procedures.'));return finish();}
  if(route.intent==='analysis'){add(t('فحص الصور وملفات PDF غير متصل. تقدر تراجع التفاصيل اللي سجّلتها بالمحفظة.','Image and PDF analysis is unavailable. You can review recorded details in the wallet.'));return finish();}
