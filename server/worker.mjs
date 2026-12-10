@@ -102,32 +102,38 @@ function retrySeconds(response,fallback=60){
 }
 async function modelJSON(prompt,input,responseSchema,env){
  const {primaryModel,fallbackModel}=assistantModels(env);
- const signal=AbortSignal.timeout(14_000);
- const send=model=>geminiRequest(model,prompt,input,responseSchema,env.GEMINI_API_KEY,signal);
+ const budget=AbortSignal.timeout(22_000);
+ const deadline=ms=>AbortSignal.any([budget,AbortSignal.timeout(ms)]);
+ const send=(model,ms)=>geminiRequest(model,prompt,input,responseSchema,env.GEMINI_API_KEY,deadline(ms));
  const now=Date.now();
  const primaryWaiting=(modelCooldowns.get(primaryModel)||0)>now;
  const fallbackWaiting=(modelCooldowns.get(fallbackModel)||0)>now;
  let model=primaryModel;
- let res;
+ let res,timeout;
  if(!primaryWaiting){
-  res=await send(model);
-  if(res.status===429||res.status===404){
+  try{res=await send(model,10_500);}
+  catch(error){
+   if(error.name!=='TimeoutError')throw error;
+   timeout=error;
+  }
+  if(res&&(res.status===429||res.status===404)){
    modelCooldowns.set(model,now+retrySeconds(res,res.status===404?300:60)*1000);
   }
  }
  if((!res||[404,429].includes(res.status))&&!fallbackWaiting&&fallbackModel!==primaryModel){
-  const fallback=await modelCapability(fallbackModel,env.GEMINI_API_KEY,signal);
+  const fallback=await modelCapability(fallbackModel,env.GEMINI_API_KEY,deadline(2500));
   if(fallback.generateContent){
    model=fallbackModel;
-   res=await send(model);
+   res=await send(model,8000);
    if(res.status===429||res.status===404)modelCooldowns.set(model,Date.now()+retrySeconds(res,res.status===404?300:60)*1000);
   }
  }else if(res&&[502,503,504].includes(res.status)&&retrySeconds(res,1)===1){
   await new Promise(resolve=>setTimeout(resolve,1000));
-  res=await send(model);
+  res=await send(model,8500);
   if(res.status===429)modelCooldowns.set(model,Date.now()+retrySeconds(res)*1000);
  }
  if(!res){
+  if(timeout)throw timeout;
   const error=new Error('busy');
   const ends=[modelCooldowns.get(primaryModel),modelCooldowns.get(fallbackModel)].filter(end=>end>Date.now());
   error.retryAfter=ends.length?Math.max(1,Math.ceil((Math.min(...ends)-Date.now())/1000)):60;

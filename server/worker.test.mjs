@@ -239,6 +239,27 @@ test('Return safe provider diagnostic in a useful billing-failure fallback',asyn
  assert.doesNotMatch(JSON.stringify(data),/Example private upstream payload/);
 });
 
+test('A slow primary gets one bounded fallback attempt',async t=>{
+ const requests=[];
+ const env={...fixtureKey,GEMINI_MODEL:'gemini-slow-primary',GEMINI_FALLBACK_MODEL:'gemini-quick-fallback'};
+ t.mock.method(globalThis,'fetch',async (url,init)=>{
+  requests.push(url);
+  assert.ok(init.signal);
+  if(url.endsWith('gemini-slow-primary:generateContent'))throw new DOMException('provider deadline','TimeoutError');
+  if(url.endsWith('/gemini-quick-fallback'))return Response.json({name:'models/gemini-quick-fallback',supportedGenerationMethods:['generateContent']});
+  assert.match(url,/gemini-quick-fallback:generateContent$/);
+  return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({
+   intent:'fee',service:'passport',variant:'renew',answer:'رسوم المعاملة هي {fee}.'
+  })}]}}]});
+ });
+ const response=await call(['كم رسوم تجديد الجواز في غزة؟'],env);
+ const result=await response.json();
+ assert.equal(response.status,200);
+ assert.equal(result.route.model,'gemini-quick-fallback');
+ assert.equal(result.composition,'grounded_ai');
+ assert.equal(requests.length,3);
+});
+
 test('Primary quota switches once to verified Flash Lite fallback and respects cooldowns',async t=>{
  const requests=[];
  t.mock.method(globalThis,'fetch',async (url,init)=>{

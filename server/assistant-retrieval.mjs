@@ -332,7 +332,7 @@ export function composeRetrieved({route,record,clarification},lang){
  if(missing.length){
   const unknown=missing.filter(x=>!x.conflict).map(x=>pick(assistantFields[x.field]));
   const conflicting=missing.filter(x=>x.conflict).map(x=>pick(assistantFields[x.field]));
-  if(unknown.length)add(t('المعلومة غير مؤكدة'+(scope?'  ضمن نطاق '+scope:'')+': '+unknown.join('، ')+'.','Unconfirmed'+(scope?' for '+scope:'')+': '+unknown.join(', ')+'.'),'warning');
+  if(unknown.length)add(t('المعلومة غير مؤكدة'+(scope?' ضمن نطاق '+scope:'')+': '+unknown.join('، ')+'.','Unconfirmed'+(scope?' for '+scope:'')+': '+unknown.join(', ')+'.'),'warning');
   if(conflicting.length)add(t('المراجع تختلف حول '+conflicting.join('، ')+'. أكّدها مع الجهة المختصة.','Sources conflict on '+conflicting.join(', ')+'. Confirm with the responsible authority.'),'warning');
   add(t('راجع الجهة المختصة قبل الاعتماد على أي متطلب أو رسوم.','Check with the responsible authority before relying on a requirement or fee.'));
  }
