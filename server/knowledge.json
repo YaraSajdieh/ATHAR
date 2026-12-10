@@ -1,0 +1,2938 @@
+{
+  "verifiedAt": "2026-12-09",
+  "records": [
+    {
+      "id": "identity-lost",
+      "service": "identity",
+      "case": "lost",
+      "url": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=4",
+      "title": [
+        "إصدار هوية بدل فاقد",
+        "Replace a lost ID"
+      ],
+      "documents": [],
+      "categories": []
+    },
+    {
+      "id": "identity-damaged",
+      "service": "identity",
+      "case": "damaged",
+      "fee": 7,
+      "url": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=2",
+      "title": [
+        "إصدار هوية بدل تالف",
+        "Replace a damaged ID"
+      ],
+      "documents": [
+        [
+          "البطاقة الشخصية الأصلية وصورة عنها",
+          "Original ID and a copy"
+        ],
+        [
+          "أربع صور شخصية عليها شعار الداخلية",
+          "Four personal photos bearing the Ministry of Interior logo"
+        ],
+        [
+          "صورة شهادة ميلاد فلسطينية إذا كان تاريخ الميلاد في الهوية غير مكتمل",
+          "Copy of a Palestinian birth certificate if the ID has an incomplete birth date"
+        ],
+        [
+          "طلب إصدار هوية من كتبة العرائض",
+          "ID application prepared by a petition writer"
+        ]
+      ],
+      "categories": [
+        "id"
+      ],
+      "conditional": [
+        "birth"
+      ]
+    },
+    {
+      "id": "birth-second",
+      "service": "birth",
+      "case": "duplicate",
+      "fee": 3,
+      "url": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=21",
+      "title": [
+        "استخراج شهادة ميلاد ثانية (عربي وإنجليزي)",
+        "Request a second birth certificate (Arabic and English)"
+      ],
+      "documents": [
+        [
+          "صورة البطاقة الشخصية لصاحب العلاقة",
+          "Copy of the applicant’s ID"
+        ],
+        [
+          "صورة شهادة الميلاد",
+          "Copy of the birth certificate"
+        ],
+        [
+          "طلب شهادة ميلاد ثانية من كتبة العرائض",
+          "Application for a second birth certificate prepared by a petition writer"
+        ]
+      ],
+      "categories": [
+        "id",
+        "birth"
+      ]
+    },
+    {
+      "id": "passport-lost",
+      "service": "passport",
+      "case": "lost",
+      "fee": 35,
+      "url": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=39",
+      "title": [
+        "إصدار أو تجديد جواز سفر بدل فاقد",
+        "Issue or renew a lost passport"
+      ],
+      "documents": [
+        [
+          "صورة الهوية وصورة شهادة الميلاد وأربع صور شخصية بخلفية زرقاء",
+          "ID and birth certificate copies and four blue-background photos"
+        ],
+        [
+          "عند الفقد داخل البلد: بلاغ شرطة وإعلان في صحيفة محلية",
+          "For loss inside the country: a police report and local newspaper announcement"
+        ],
+        [
+          "عند الفقد خارج البلد: توكيل مصدّق ومحضر شرطة مصدّق من السفارة الفلسطينية",
+          "For loss abroad: an authenticated power of attorney and a police report authenticated by the Palestinian embassy"
+        ],
+        [
+          "إثبات مهنة إن وجدت وإقرار الأب أو الوصي للقاصر",
+          "Proof of occupation if applicable and a parent or guardian declaration for a minor"
+        ]
+      ],
+      "categories": [
+        "id",
+        "birth"
+      ]
+    },
+    {
+      "id": "passport-renew",
+      "service": "passport",
+      "case": "renew",
+      "fee": 35,
+      "url": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=40",
+      "title": [
+        "تجديد جواز سفر عادي",
+        "Renew an ordinary passport"
+      ],
+      "documents": [
+        [
+          "صورة الهوية وصورة شهادة الميلاد وأربع صور شخصية بخلفية زرقاء",
+          "ID and birth certificate copies and four blue-background photos"
+        ],
+        [
+          "إثبات المهنة إن وجدت، وإقرار الأب أو الوصي للقاصر",
+          "Proof of occupation if applicable and a parent or guardian declaration for a minor"
+        ],
+        [
+          "توكيل رسمي للمقيمين خارج الوطن",
+          "Official power of attorney for applicants residing abroad"
+        ]
+      ],
+      "categories": [
+        "id",
+        "birth"
+      ]
+    },
+    {
+      "id": "passport-first",
+      "service": "passport",
+      "case": "first",
+      "fee": 35,
+      "verifiedAt": "2026-12-10",
+      "url": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=36",
+      "title": [
+        "إصدار جواز سفر عادي",
+        "Issue an ordinary passport"
+      ],
+      "documents": [
+        [
+          "صورة الهوية وصورة شهادة الميلاد وأربع صور شخصية بخلفية زرقاء",
+          "ID and birth certificate copies and four blue-background photos"
+        ],
+        [
+          "إثبات المهنة إن وجدت، وإقرار الأب أو الوصي للقاصر",
+          "Proof of occupation if applicable and a parent or guardian declaration for a minor"
+        ],
+        [
+          "توكيل رسمي للمقيمين بالخارج",
+          "Official power of attorney for applicants residing abroad"
+        ]
+      ],
+      "categories": [
+        "id",
+        "birth"
+      ]
+    },
+    {
+      "id": "passport-correction",
+      "service": "passport",
+      "case": "correction",
+      "fee": 5,
+      "verifiedAt": "2026-12-10",
+      "url": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=46",
+      "title": [
+        "تعديل بيانات جواز سفر",
+        "Correct passport details"
+      ],
+      "documents": [
+        [
+          "صورة الهوية وجواز سفر ساري المفعول",
+          "A copy of the ID and a valid passport"
+        ],
+        [
+          "إثبات المهنة عند الحاجة أو أي مستند يبرر التعديل",
+          "Proof of occupation when needed or another document supporting the change"
+        ],
+        [
+          "إقرار الأب أو الوصي للقاصر، وتوكيل رسمي للمقيمين خارج الوطن",
+          "Parent or guardian declaration for a minor, and official power of attorney for applicants residing abroad"
+        ]
+      ],
+      "categories": [
+        "id",
+        "passport"
+      ]
+    }
+  ],
+  "directories": {
+    "civil": "https://moidev.moi.gov.ps/Procedures.aspx?Dept_ID=1",
+    "passport": "https://moidev.moi.gov.ps/Procedures.aspx?Dept_ID=2",
+    "portal": "https://eportal.gov.ps/"
+  },
+  "readiness": {
+    "version": "2026-12-10.1",
+    "researchRecords": 30,
+    "catalog": [
+      {
+        "id": "ID-001",
+        "group": "identity",
+        "base": "identity",
+        "kind": "official",
+        "title": [
+          "إصدار هوية لأول مرة",
+          "First identity card"
+        ],
+        "aliases": [
+          "بدي أطلع هوية",
+          "أول هوية"
+        ],
+        "description": [
+          "إصدار هوية لأول مرة",
+          "First identity card"
+        ],
+        "status": "verified",
+        "jurisdiction": "gaza",
+        "applicantTypes": [
+          "self",
+          "family",
+          "minor"
+        ],
+        "source": {
+          "url": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=1",
+          "title": [
+            "المرجع الرسمي",
+            "Official reference"
+          ],
+          "checkedAt": "2026-12-10",
+          "publishedAt": null,
+          "jurisdiction": "gaza"
+        },
+        "fields": {
+          "authority": {
+            "status": "verified",
+            "value": [
+              "وزارة الداخلية – الأحوال المدنية",
+              "Ministry of Interior – Civil Affairs"
+            ],
+            "source": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=1"
+          },
+          "eligibility": {
+            "status": "verified",
+            "value": [
+              "يشير الدليل إلى المتقدمين لأول هوية قبل سن 16 عامًا",
+              "The guide refers to first ID applicants before age 16"
+            ],
+            "source": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=1"
+          },
+          "documents": {
+            "status": "verified",
+            "value": [
+              {
+                "id": "parent-id",
+                "label": [
+                  "صورة هوية الأب أو الأم",
+                  "Copy of father’s or mother’s ID"
+                ],
+                "category": "id",
+                "when": null,
+                "owner": "supporter"
+              },
+              {
+                "id": "photos-moi",
+                "label": [
+                  "أربع صور شخصية عليها شعار الداخلية",
+                  "Four photos bearing the Ministry of Interior logo"
+                ],
+                "category": null,
+                "when": null,
+                "owner": "applicant"
+              },
+              {
+                "id": "birth-copy",
+                "label": [
+                  "صورة شهادة الميلاد",
+                  "Birth certificate copy"
+                ],
+                "category": "birth",
+                "when": null,
+                "owner": "applicant"
+              },
+              {
+                "id": "submitter-id",
+                "label": [
+                  "صورة هوية مقدم الطلب",
+                  "Applicant representative’s ID copy"
+                ],
+                "category": "id",
+                "when": null,
+                "owner": "supporter"
+              },
+              {
+                "id": "identity-application",
+                "label": [
+                  "طلب إصدار هوية من كتبة العرائض",
+                  "ID application prepared by a petition writer"
+                ],
+                "category": null,
+                "when": null,
+                "owner": "applicant"
+              }
+            ],
+            "source": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=1"
+          },
+          "fee": {
+            "status": "verified",
+            "value": {
+              "amount": 3,
+              "currency": "JOD",
+              "scope": "gaza"
+            },
+            "source": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=1"
+          },
+          "duration": {
+            "status": "unavailable",
+            "value": null
+          },
+          "location": {
+            "status": "verified",
+            "value": [
+              "مديريات الشق المدني في محافظات قطاع غزة، وفق جهة الاختصاص",
+              "Civil Affairs directorates in the Gaza governorates, subject to the responsible office"
+            ],
+            "source": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=1"
+          },
+          "steps": {
+            "status": "unavailable",
+            "value": null
+          },
+          "application": {
+            "status": "unavailable",
+            "value": null
+          },
+          "online": {
+            "status": "unavailable",
+            "value": null
+          },
+          "alternatives": {
+            "status": "unavailable",
+            "value": null
+          }
+        }
+      },
+      {
+        "id": "ID-002",
+        "group": "identity",
+        "base": "identity",
+        "kind": "guidance",
+        "title": [
+          "إصدار هوية بدل فاقد",
+          "Replace a lost identity card"
+        ],
+        "aliases": [
+          "ضاعت هويتي",
+          "فقدت هويتي",
+          "هوية ضايعة"
+        ],
+        "description": [
+          "إصدار هوية بدل فاقد",
+          "Replace a lost identity card"
+        ],
+        "status": "partially_verified",
+        "jurisdiction": "unknown",
+        "applicantTypes": [
+          "self",
+          "family",
+          "minor"
+        ],
+        "source": {
+          "url": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=4",
+          "title": [
+            "المرجع الرسمي",
+            "Official reference"
+          ],
+          "checkedAt": "2026-12-10",
+          "publishedAt": null,
+          "jurisdiction": "unknown"
+        },
+        "fields": {
+          "authority": {
+            "status": "unavailable",
+            "value": null
+          },
+          "eligibility": {
+            "status": "unavailable",
+            "value": null
+          },
+          "documents": {
+            "status": "unavailable",
+            "value": null
+          },
+          "fee": {
+            "status": "conflicting",
+            "value": null
+          },
+          "duration": {
+            "status": "unavailable",
+            "value": null
+          },
+          "location": {
+            "status": "unavailable",
+            "value": null
+          },
+          "steps": {
+            "status": "unavailable",
+            "value": null
+          },
+          "application": {
+            "status": "unavailable",
+            "value": null
+          },
+          "online": {
+            "status": "unavailable",
+            "value": null
+          },
+          "alternatives": {
+            "status": "unavailable",
+            "value": null
+          }
+        }
+      },
+      {
+        "id": "ID-003",
+        "group": "identity",
+        "base": "identity",
+        "kind": "official",
+        "title": [
+          "إصدار هوية بدل تالف",
+          "Replace a damaged identity card"
+        ],
+        "aliases": [
+          "هويتي تلفت",
+          "هوية تالفة"
+        ],
+        "description": [
+          "إصدار هوية بدل تالف",
+          "Replace a damaged identity card"
+        ],
+        "status": "verified",
+        "jurisdiction": "gaza",
+        "applicantTypes": [
+          "self",
+          "family",
+          "minor"
+        ],
+        "source": {
+          "url": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=2",
+          "title": [
+            "المرجع الرسمي",
+            "Official reference"
+          ],
+          "checkedAt": "2026-12-10",
+          "publishedAt": null,
+          "jurisdiction": "gaza"
+        },
+        "fields": {
+          "authority": {
+            "status": "verified",
+            "value": [
+              "وزارة الداخلية – الأحوال المدنية",
+              "Ministry of Interior – Civil Affairs"
+            ],
+            "source": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=2"
+          },
+          "eligibility": {
+            "status": "verified",
+            "value": [
+              "سبق إصدار هوية لصاحب العلاقة وتعرضت للتلف",
+              "The applicant previously held an ID that was damaged"
+            ],
+            "source": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=2"
+          },
+          "documents": {
+            "status": "verified",
+            "value": [
+              {
+                "id": "damaged-id",
+                "label": [
+                  "الهوية التالفة وصورة عنها",
+                  "Damaged identity card and a copy"
+                ],
+                "category": "id",
+                "when": null,
+                "owner": "applicant"
+              },
+              {
+                "id": "photos-moi",
+                "label": [
+                  "أربع صور شخصية عليها شعار الداخلية",
+                  "Four photos bearing the Ministry of Interior logo"
+                ],
+                "category": null,
+                "when": null,
+                "owner": "applicant"
+              },
+              {
+                "id": "birth-copy",
+                "label": [
+                  "صورة شهادة ميلاد فلسطينية إذا كان تاريخ الميلاد ناقصًا في الهوية",
+                  "Copy of a Palestinian birth certificate if the ID has an incomplete birth date"
+                ],
+                "category": "birth",
+                "when": "birthDateIncomplete",
+                "owner": "applicant"
+              },
+              {
+                "id": "identity-application",
+                "label": [
+                  "طلب إصدار هوية من كتبة العرائض",
+                  "ID application prepared by a petition writer"
+                ],
+                "category": null,
+                "when": null,
+                "owner": "applicant"
+              }
+            ],
+            "source": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=2"
+          },
+          "fee": {
+            "status": "verified",
+            "value": {
+              "amount": 7,
+              "currency": "JOD",
+              "scope": "gaza"
+            },
+            "source": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=2"
+          },
+          "duration": {
+            "status": "unavailable",
+            "value": null
+          },
+          "location": {
+            "status": "verified",
+            "value": [
+              "مديريات الشق المدني في محافظات قطاع غزة، وفق جهة الاختصاص",
+              "Civil Affairs directorates in the Gaza governorates, subject to the responsible office"
+            ],
+            "source": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=2"
+          },
+          "steps": {
+            "status": "unavailable",
+            "value": null
+          },
+          "application": {
+            "status": "unavailable",
+            "value": null
+          },
+          "online": {
+            "status": "unavailable",
+            "value": null
+          },
+          "alternatives": {
+            "status": "unavailable",
+            "value": null
+          }
+        }
+      },
+      {
+        "id": "ID-004",
+        "group": "identity",
+        "base": "identity",
+        "kind": "guidance",
+        "title": [
+          "الاستفسار عن تجديد الهوية",
+          "Check ID renewal classification"
+        ],
+        "aliases": [
+          "تجديد الهوية",
+          "هوية بالية"
+        ],
+        "description": [
+          "الاستفسار عن تجديد الهوية",
+          "Check ID renewal classification"
+        ],
+        "status": "unverified",
+        "jurisdiction": "unknown",
+        "applicantTypes": [
+          "self",
+          "family",
+          "minor"
+        ],
+        "source": {
+          "url": "https://moidev.moi.gov.ps/Procedures.aspx?Dept_ID=1",
+          "title": [
+            "المرجع الرسمي",
+            "Official reference"
+          ],
+          "checkedAt": "2026-12-10",
+          "publishedAt": null,
+          "jurisdiction": "unknown"
+        },
+        "fields": {
+          "authority": {
+            "status": "unavailable",
+            "value": null
+          },
+          "eligibility": {
+            "status": "unverified",
+            "value": null
+          },
+          "documents": {
+            "status": "unavailable",
+            "value": null
+          },
+          "fee": {
+            "status": "unavailable",
+            "value": null
+          },
+          "duration": {
+            "status": "unavailable",
+            "value": null
+          },
+          "location": {
+            "status": "unavailable",
+            "value": null
+          },
+          "steps": {
+            "status": "unavailable",
+            "value": null
+          },
+          "application": {
+            "status": "unavailable",
+            "value": null
+          },
+          "online": {
+            "status": "unavailable",
+            "value": null
+          },
+          "alternatives": {
+            "status": "unavailable",
+            "value": null
+          }
+        }
+      },
+      {
+        "id": "ID-005",
+        "group": "identity",
+        "base": "identity",
+        "kind": "guidance",
+        "title": [
+          "تعديل بيانات الهوية",
+          "Correct identity card details"
+        ],
+        "aliases": [
+          "تعديل الاسم",
+          "تصحيح الهوية"
+        ],
+        "description": [
+          "تعديل بيانات الهوية",
+          "Correct identity card details"
+        ],
+        "status": "unverified",
+        "jurisdiction": "unknown",
+        "applicantTypes": [
+          "self",
+          "family",
+          "minor"
+        ],
+        "source": {
+          "url": "https://moidev.moi.gov.ps/Procedures.aspx?Dept_ID=1",
+          "title": [
+            "المرجع الرسمي",
+            "Official reference"
+          ],
+          "checkedAt": "2026-12-10",
+          "publishedAt": null,
+          "jurisdiction": "unknown"
+        },
+        "fields": {
+          "authority": {
+            "status": "unavailable",
+            "value": null
+          },
+          "eligibility": {
+            "status": "unavailable",
+            "value": null
+          },
+          "documents": {
+            "status": "unavailable",
+            "value": null
+          },
+          "fee": {
+            "status": "unavailable",
+            "value": null
+          },
+          "duration": {
+            "status": "unavailable",
+            "value": null
+          },
+          "location": {
+            "status": "unavailable",
+            "value": null
+          },
+          "steps": {
+            "status": "unavailable",
+            "value": null
+          },
+          "application": {
+            "status": "unavailable",
+            "value": null
+          },
+          "online": {
+            "status": "unavailable",
+            "value": null
+          },
+          "alternatives": {
+            "status": "unavailable",
+            "value": null
+          }
+        }
+      },
+      {
+        "id": "PASS-001",
+        "group": "passport",
+        "base": "passport",
+        "kind": "official",
+        "title": [
+          "إصدار جواز سفر عادي",
+          "First ordinary passport"
+        ],
+        "aliases": [
+          "بدي أطلع جواز",
+          "جواز جديد"
+        ],
+        "description": [
+          "إصدار جواز سفر عادي",
+          "First ordinary passport"
+        ],
+        "status": "verified",
+        "jurisdiction": "gaza",
+        "applicantTypes": [
+          "self",
+          "family",
+          "minor"
+        ],
+        "source": {
+          "url": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=36",
+          "title": [
+            "المرجع الرسمي",
+            "Official reference"
+          ],
+          "checkedAt": "2026-12-10",
+          "publishedAt": null,
+          "jurisdiction": "gaza"
+        },
+        "fields": {
+          "authority": {
+            "status": "verified",
+            "value": [
+              "وزارة الداخلية – الأحوال المدنية",
+              "Ministry of Interior – Civil Affairs"
+            ],
+            "source": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=36"
+          },
+          "eligibility": {
+            "status": "unavailable",
+            "value": null
+          },
+          "documents": {
+            "status": "verified",
+            "value": [
+              {
+                "id": "id-copy",
+                "label": [
+                  "صورة البطاقة الشخصية لصاحب العلاقة",
+                  "Applicant’s ID copy"
+                ],
+                "category": "id",
+                "when": null,
+                "owner": "applicant"
+              },
+              {
+                "id": "birth-copy",
+                "label": [
+                  "صورة شهادة الميلاد",
+                  "Birth certificate copy"
+                ],
+                "category": "birth",
+                "when": null,
+                "owner": "applicant"
+              },
+              {
+                "id": "photos-blue",
+                "label": [
+                  "أربع صور شخصية بخلفية زرقاء",
+                  "Four personal photos with a blue background"
+                ],
+                "category": null,
+                "when": null,
+                "owner": "applicant"
+              },
+              {
+                "id": "occupation",
+                "label": [
+                  "إثبات مهنة إن وجدت",
+                  "Proof of occupation if applicable"
+                ],
+                "category": null,
+                "when": "hasOccupation",
+                "owner": "applicant"
+              },
+              {
+                "id": "guardian",
+                "label": [
+                  "إقرار موقّع من الأب أو الوصي للقاصر",
+                  "Signed declaration from father or guardian for minors"
+                ],
+                "category": null,
+                "when": "minor",
+                "owner": "applicant"
+              },
+              {
+                "id": "proxy-abroad",
+                "label": [
+                  "توكيل رسمي للمقيمين خارج الوطن",
+                  "Official power of attorney for residents abroad"
+                ],
+                "category": null,
+                "when": "residesAbroad",
+                "owner": "applicant"
+              }
+            ],
+            "source": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=36"
+          },
+          "fee": {
+            "status": "verified",
+            "value": {
+              "amount": 35,
+              "currency": "JOD",
+              "scope": "gaza"
+            },
+            "source": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=36"
+          },
+          "duration": {
+            "status": "unavailable",
+            "value": null
+          },
+          "location": {
+            "status": "verified",
+            "value": [
+              "مديريات الشق المدني في محافظات قطاع غزة، وفق جهة الاختصاص",
+              "Civil Affairs directorates in the Gaza governorates, subject to the responsible office"
+            ],
+            "source": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=36"
+          },
+          "steps": {
+            "status": "unavailable",
+            "value": null
+          },
+          "application": {
+            "status": "unavailable",
+            "value": null
+          },
+          "online": {
+            "status": "unavailable",
+            "value": null
+          },
+          "alternatives": {
+            "status": "unavailable",
+            "value": null
+          }
+        }
+      },
+      {
+        "id": "PASS-002",
+        "group": "passport",
+        "base": "passport",
+        "kind": "official",
+        "title": [
+          "تجديد جواز سفر عادي",
+          "Renew an ordinary passport"
+        ],
+        "aliases": [
+          "جوازي قرب ينتهي",
+          "تجديد جواز"
+        ],
+        "description": [
+          "تجديد جواز سفر عادي",
+          "Renew an ordinary passport"
+        ],
+        "status": "verified",
+        "jurisdiction": "gaza",
+        "applicantTypes": [
+          "self",
+          "family",
+          "minor"
+        ],
+        "source": {
+          "url": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=40",
+          "title": [
+            "المرجع الرسمي",
+            "Official reference"
+          ],
+          "checkedAt": "2026-12-10",
+          "publishedAt": null,
+          "jurisdiction": "gaza"
+        },
+        "fields": {
+          "authority": {
+            "status": "verified",
+            "value": [
+              "وزارة الداخلية – الأحوال المدنية",
+              "Ministry of Interior – Civil Affairs"
+            ],
+            "source": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=40"
+          },
+          "eligibility": {
+            "status": "unavailable",
+            "value": null
+          },
+          "documents": {
+            "status": "verified",
+            "value": [
+              {
+                "id": "id-copy",
+                "label": [
+                  "صورة البطاقة الشخصية لصاحب العلاقة",
+                  "Applicant’s ID copy"
+                ],
+                "category": "id",
+                "when": null,
+                "owner": "applicant"
+              },
+              {
+                "id": "birth-copy",
+                "label": [
+                  "صورة شهادة الميلاد",
+                  "Birth certificate copy"
+                ],
+                "category": "birth",
+                "when": null,
+                "owner": "applicant"
+              },
+              {
+                "id": "photos-blue",
+                "label": [
+                  "أربع صور شخصية بخلفية زرقاء",
+                  "Four personal photos with a blue background"
+                ],
+                "category": null,
+                "when": null,
+                "owner": "applicant"
+              },
+              {
+                "id": "occupation",
+                "label": [
+                  "إثبات مهنة إن وجدت",
+                  "Proof of occupation if applicable"
+                ],
+                "category": null,
+                "when": "hasOccupation",
+                "owner": "applicant"
+              },
+              {
+                "id": "guardian",
+                "label": [
+                  "إقرار موقّع من الأب أو الوصي للقاصر",
+                  "Signed declaration from father or guardian for minors"
+                ],
+                "category": null,
+                "when": "minor",
+                "owner": "applicant"
+              },
+              {
+                "id": "proxy-abroad",
+                "label": [
+                  "توكيل رسمي للمقيمين خارج الوطن",
+                  "Official power of attorney for residents abroad"
+                ],
+                "category": null,
+                "when": "residesAbroad",
+                "owner": "applicant"
+              }
+            ],
+            "source": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=40"
+          },
+          "fee": {
+            "status": "verified",
+            "value": {
+              "amount": 35,
+              "currency": "JOD",
+              "scope": "gaza"
+            },
+            "source": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=40"
+          },
+          "duration": {
+            "status": "unavailable",
+            "value": null
+          },
+          "location": {
+            "status": "verified",
+            "value": [
+              "مديريات الشق المدني في محافظات قطاع غزة، وفق جهة الاختصاص",
+              "Civil Affairs directorates in the Gaza governorates, subject to the responsible office"
+            ],
+            "source": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=40"
+          },
+          "steps": {
+            "status": "unavailable",
+            "value": null
+          },
+          "application": {
+            "status": "unavailable",
+            "value": null
+          },
+          "online": {
+            "status": "unavailable",
+            "value": null
+          },
+          "alternatives": {
+            "status": "unavailable",
+            "value": null
+          }
+        }
+      },
+      {
+        "id": "PASS-003",
+        "group": "passport",
+        "base": "passport",
+        "kind": "official",
+        "title": [
+          "إصدار جواز سفر بدل فاقد",
+          "Replace a lost passport"
+        ],
+        "aliases": [
+          "ضاع جوازي",
+          "فقدت جواز"
+        ],
+        "description": [
+          "إصدار جواز سفر بدل فاقد",
+          "Replace a lost passport"
+        ],
+        "status": "verified",
+        "jurisdiction": "gaza",
+        "applicantTypes": [
+          "self",
+          "family",
+          "minor"
+        ],
+        "source": {
+          "url": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=39",
+          "title": [
+            "المرجع الرسمي",
+            "Official reference"
+          ],
+          "checkedAt": "2026-12-10",
+          "publishedAt": null,
+          "jurisdiction": "gaza"
+        },
+        "fields": {
+          "authority": {
+            "status": "verified",
+            "value": [
+              "وزارة الداخلية – الأحوال المدنية",
+              "Ministry of Interior – Civil Affairs"
+            ],
+            "source": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=39"
+          },
+          "eligibility": {
+            "status": "unavailable",
+            "value": null
+          },
+          "documents": {
+            "status": "verified",
+            "value": [
+              {
+                "id": "id-copy",
+                "label": [
+                  "صورة البطاقة الشخصية لصاحب العلاقة",
+                  "Applicant’s ID copy"
+                ],
+                "category": "id",
+                "when": null,
+                "owner": "applicant"
+              },
+              {
+                "id": "birth-copy",
+                "label": [
+                  "صورة شهادة الميلاد",
+                  "Birth certificate copy"
+                ],
+                "category": "birth",
+                "when": null,
+                "owner": "applicant"
+              },
+              {
+                "id": "photos-blue",
+                "label": [
+                  "أربع صور شخصية بخلفية زرقاء",
+                  "Four personal photos with a blue background"
+                ],
+                "category": null,
+                "when": null,
+                "owner": "applicant"
+              },
+              {
+                "id": "occupation",
+                "label": [
+                  "إثبات مهنة إن وجدت",
+                  "Proof of occupation if applicable"
+                ],
+                "category": null,
+                "when": "hasOccupation",
+                "owner": "applicant"
+              },
+              {
+                "id": "guardian",
+                "label": [
+                  "إقرار موقّع من الأب أو الوصي للقاصر",
+                  "Signed declaration from father or guardian for minors"
+                ],
+                "category": null,
+                "when": "minor",
+                "owner": "applicant"
+              },
+              {
+                "id": "local-loss-evidence",
+                "label": [
+                  "بلاغ شرطة محلية وإعلان في صحيفة محلية عند الفقد داخل البلد",
+                  "Local police report and newspaper notice for loss inside the country"
+                ],
+                "category": null,
+                "when": "lossInside",
+                "owner": "applicant"
+              },
+              {
+                "id": "abroad-loss-evidence",
+                "label": [
+                  "توكيل مصدّق ومحضر شرطة مصدّق من السفارة الفلسطينية عند الفقد في الخارج",
+                  "Authenticated power of attorney and embassy-authenticated police report for loss abroad"
+                ],
+                "category": null,
+                "when": "lossAbroad",
+                "owner": "applicant"
+              }
+            ],
+            "source": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=39"
+          },
+          "fee": {
+            "status": "verified",
+            "value": {
+              "amount": 35,
+              "currency": "JOD",
+              "scope": "gaza"
+            },
+            "source": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=39"
+          },
+          "duration": {
+            "status": "unavailable",
+            "value": null
+          },
+          "location": {
+            "status": "verified",
+            "value": [
+              "مديريات الشق المدني في محافظات قطاع غزة، وفق جهة الاختصاص",
+              "Civil Affairs directorates in the Gaza governorates, subject to the responsible office"
+            ],
+            "source": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=39"
+          },
+          "steps": {
+            "status": "unavailable",
+            "value": null
+          },
+          "application": {
+            "status": "unavailable",
+            "value": null
+          },
+          "online": {
+            "status": "unavailable",
+            "value": null
+          },
+          "alternatives": {
+            "status": "unavailable",
+            "value": null
+          }
+        }
+      },
+      {
+        "id": "PASS-004",
+        "group": "passport",
+        "base": "passport",
+        "kind": "guidance",
+        "title": [
+          "جواز سفر بدل تالف",
+          "Replace a damaged passport"
+        ],
+        "aliases": [
+          "جوازي تلف"
+        ],
+        "description": [
+          "جواز سفر بدل تالف",
+          "Replace a damaged passport"
+        ],
+        "status": "unverified",
+        "jurisdiction": "unknown",
+        "applicantTypes": [
+          "self",
+          "family",
+          "minor"
+        ],
+        "source": {
+          "url": "https://moidev.moi.gov.ps/Procedures.aspx?Dept_ID=2",
+          "title": [
+            "المرجع الرسمي",
+            "Official reference"
+          ],
+          "checkedAt": "2026-12-10",
+          "publishedAt": null,
+          "jurisdiction": "unknown"
+        },
+        "fields": {
+          "authority": {
+            "status": "unavailable",
+            "value": null
+          },
+          "eligibility": {
+            "status": "unavailable",
+            "value": null
+          },
+          "documents": {
+            "status": "unavailable",
+            "value": null
+          },
+          "fee": {
+            "status": "unavailable",
+            "value": null
+          },
+          "duration": {
+            "status": "unavailable",
+            "value": null
+          },
+          "location": {
+            "status": "unavailable",
+            "value": null
+          },
+          "steps": {
+            "status": "unavailable",
+            "value": null
+          },
+          "application": {
+            "status": "unavailable",
+            "value": null
+          },
+          "online": {
+            "status": "unavailable",
+            "value": null
+          },
+          "alternatives": {
+            "status": "unavailable",
+            "value": null
+          }
+        }
+      },
+      {
+        "id": "PASS-005",
+        "group": "passport",
+        "base": "passport",
+        "kind": "guidance",
+        "title": [
+          "فقدان جواز السفر خارج فلسطين",
+          "Lost passport abroad"
+        ],
+        "aliases": [
+          "ضعت جوازي برا",
+          "جواز مفقود خارج فلسطين"
+        ],
+        "description": [
+          "فقدان جواز السفر خارج فلسطين",
+          "Lost passport abroad"
+        ],
+        "status": "unverified",
+        "jurisdiction": "unknown",
+        "applicantTypes": [
+          "self",
+          "family",
+          "minor"
+        ],
+        "source": {
+          "url": "https://moidev.moi.gov.ps/Procedures.aspx?Dept_ID=2",
+          "title": [
+            "المرجع الرسمي",
+            "Official reference"
+          ],
+          "checkedAt": "2026-12-10",
+          "publishedAt": null,
+          "jurisdiction": "unknown"
+        },
+        "fields": {
+          "authority": {
+            "status": "unavailable",
+            "value": null
+          },
+          "eligibility": {
+            "status": "unavailable",
+            "value": null
+          },
+          "documents": {
+            "status": "unavailable",
+            "value": null
+          },
+          "fee": {
+            "status": "unavailable",
+            "value": null
+          },
+          "duration": {
+            "status": "unavailable",
+            "value": null
+          },
+          "location": {
+            "status": "unavailable",
+            "value": null
+          },
+          "steps": {
+            "status": "unavailable",
+            "value": null
+          },
+          "application": {
+            "status": "unavailable",
+            "value": null
+          },
+          "online": {
+            "status": "unavailable",
+            "value": null
+          },
+          "alternatives": {
+            "status": "unavailable",
+            "value": null
+          }
+        }
+      },
+      {
+        "id": "CIV-001",
+        "group": "civil",
+        "base": "birth",
+        "kind": "guidance",
+        "title": [
+          "استخراج شهادة ميلاد",
+          "Obtain a birth certificate"
+        ],
+        "aliases": [
+          "وثيقة ميلاد",
+          "شهادة ميلاد أولى"
+        ],
+        "description": [
+          "استخراج شهادة ميلاد",
+          "Obtain a birth certificate"
+        ],
+        "status": "unverified",
+        "jurisdiction": "unknown",
+        "applicantTypes": [
+          "self",
+          "family",
+          "minor"
+        ],
+        "source": {
+          "url": "https://moidev.moi.gov.ps/Procedures.aspx?Dept_ID=1",
+          "title": [
+            "المرجع الرسمي",
+            "Official reference"
+          ],
+          "checkedAt": "2026-12-10",
+          "publishedAt": null,
+          "jurisdiction": "unknown"
+        },
+        "fields": {
+          "authority": {
+            "status": "unavailable",
+            "value": null
+          },
+          "eligibility": {
+            "status": "unavailable",
+            "value": null
+          },
+          "documents": {
+            "status": "unavailable",
+            "value": null
+          },
+          "fee": {
+            "status": "unavailable",
+            "value": null
+          },
+          "duration": {
+            "status": "unavailable",
+            "value": null
+          },
+          "location": {
+            "status": "unavailable",
+            "value": null
+          },
+          "steps": {
+            "status": "unavailable",
+            "value": null
+          },
+          "application": {
+            "status": "unavailable",
+            "value": null
+          },
+          "online": {
+            "status": "unavailable",
+            "value": null
+          },
+          "alternatives": {
+            "status": "unavailable",
+            "value": null
+          }
+        }
+      },
+      {
+        "id": "CIV-002",
+        "group": "civil",
+        "base": "birth",
+        "kind": "official",
+        "title": [
+          "استخراج شهادة ميلاد ثانية",
+          "Request a second birth certificate"
+        ],
+        "aliases": [
+          "شهادة ميلاد ضايعة",
+          "شهادة ميلاد بدل فاقد",
+          "فقدت شهادة الميلاد"
+        ],
+        "description": [
+          "استخراج شهادة ميلاد ثانية",
+          "Request a second birth certificate"
+        ],
+        "status": "verified",
+        "jurisdiction": "gaza",
+        "applicantTypes": [
+          "self",
+          "family",
+          "minor"
+        ],
+        "source": {
+          "url": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=21",
+          "title": [
+            "المرجع الرسمي",
+            "Official reference"
+          ],
+          "checkedAt": "2026-12-10",
+          "publishedAt": null,
+          "jurisdiction": "gaza"
+        },
+        "fields": {
+          "authority": {
+            "status": "verified",
+            "value": [
+              "وزارة الداخلية – الأحوال المدنية",
+              "Ministry of Interior – Civil Affairs"
+            ],
+            "source": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=21"
+          },
+          "eligibility": {
+            "status": "unavailable",
+            "value": null
+          },
+          "documents": {
+            "status": "verified",
+            "value": [
+              {
+                "id": "id-copy",
+                "label": [
+                  "صورة البطاقة الشخصية لصاحب العلاقة",
+                  "Applicant’s ID copy"
+                ],
+                "category": "id",
+                "when": null,
+                "owner": "applicant"
+              },
+              {
+                "id": "birth-copy",
+                "label": [
+                  "صورة شهادة الميلاد",
+                  "Birth certificate copy"
+                ],
+                "category": "birth",
+                "when": null,
+                "owner": "applicant"
+              },
+              {
+                "id": "second-birth-application",
+                "label": [
+                  "طلب شهادة ميلاد ثانية من كتبة العرائض",
+                  "Application for a second birth certificate prepared by a petition writer"
+                ],
+                "category": null,
+                "when": null,
+                "owner": "applicant"
+              }
+            ],
+            "source": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=21"
+          },
+          "fee": {
+            "status": "verified",
+            "value": {
+              "amount": 3,
+              "currency": "JOD",
+              "scope": "gaza"
+            },
+            "source": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=21"
+          },
+          "duration": {
+            "status": "unavailable",
+            "value": null
+          },
+          "location": {
+            "status": "verified",
+            "value": [
+              "مديريات الشق المدني في محافظات قطاع غزة، وفق جهة الاختصاص",
+              "Civil Affairs directorates in the Gaza governorates, subject to the responsible office"
+            ],
+            "source": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=21"
+          },
+          "steps": {
+            "status": "unavailable",
+            "value": null
+          },
+          "application": {
+            "status": "unavailable",
+            "value": null
+          },
+          "online": {
+            "status": "unavailable",
+            "value": null
+          },
+          "alternatives": {
+            "status": "unavailable",
+            "value": null
+          }
+        }
+      },
+      {
+        "id": "CIV-003",
+        "group": "civil",
+        "base": "birth",
+        "kind": "guidance",
+        "title": [
+          "تسجيل مولود",
+          "Register a birth"
+        ],
+        "aliases": [
+          "تسجيل مولود متأخر",
+          "تسجيل طفل"
+        ],
+        "description": [
+          "تسجيل مولود",
+          "Register a birth"
+        ],
+        "status": "partially_verified",
+        "jurisdiction": "gaza",
+        "applicantTypes": [
+          "self",
+          "family",
+          "minor"
+        ],
+        "source": {
+          "url": "https://moidev.moi.gov.ps/Procedures.aspx?SEQ_ID=19",
+          "title": [
+            "المرجع الرسمي",
+            "Official reference"
+          ],
+          "checkedAt": "2026-12-10",
+          "publishedAt": null,
+          "jurisdiction": "gaza"
+        },
+        "fields": {
+          "authority": {
+            "status": "unavailable",
+            "value": null
+          },
+          "eligibility": {
+            "status": "unavailable",
+            "value": null
+          },
+          "documents": {
+            "status": "unavailable",
+            "value": null
+          },
+          "fee": {
+            "status": "unavailable",
+            "value": null
+          },
+          "duration": {
+            "status": "unavailable",
+            "value": null
+          },
+          "location": {
+            "status": "unavailable",
+            "value": null
+          },
+          "steps": {
+            "status": "unavailable",
+            "value": null
+          },
+          "application": {
+            "status": "unavailable",
+            "value": null
+          },
+          "online": {
+            "status": "unavailable",
+            "value": null
+          },
+          "alternatives": {
+            "status": "unavailable",
+            "value": null
+          }
+        }
+      },
+      {
+        "id": "CIV-004",
+        "group": "civil",
+        "base": "other",
+        "kind": "guidance",
+        "title": [
+          "تسجيل وفاة",
+          "Register a death"
+        ],
+        "aliases": [
+          "تسجيل الوفيات"
+        ],
+        "description": [
+          "تسجيل وفاة",
+          "Register a death"
+        ],
+        "status": "unverified",
+        "jurisdiction": "unknown",
+        "applicantTypes": [
+          "self",
+          "family",
+          "minor"
+        ],
+        "source": {
+          "url": "https://moidev.moi.gov.ps/Procedures.aspx?Dept_ID=1",
+          "title": [
+            "المرجع الرسمي",
+            "Official reference"
+          ],
+          "checkedAt": "2026-12-10",
+          "publishedAt": null,
+          "jurisdiction": "unknown"
+        },
+        "fields": {
+          "authority": {
+            "status": "unavailable",
+            "value": null
+          },
+          "eligibility": {
+            "status": "unavailable",
+            "value": null
+          },
+          "documents": {
+            "status": "unavailable",
+            "value": null
+          },
+          "fee": {
+            "status": "unavailable",
+            "value": null
+          },
+          "duration": {
+            "status": "unavailable",
+            "value": null
+          },
+          "location": {
+            "status": "unavailable",
+            "value": null
+          },
+          "steps": {
+            "status": "unavailable",
+            "value": null
+          },
+          "application": {
+            "status": "unavailable",
+            "value": null
+          },
+          "online": {
+            "status": "unavailable",
+            "value": null
+          },
+          "alternatives": {
+            "status": "unavailable",
+            "value": null
+          }
+        }
+      },
+      {
+        "id": "CIV-005",
+        "group": "civil",
+        "base": "other",
+        "kind": "guidance",
+        "title": [
+          "استخراج شهادة وفاة",
+          "Obtain a death certificate"
+        ],
+        "aliases": [
+          "شهادة وفاة"
+        ],
+        "description": [
+          "استخراج شهادة وفاة",
+          "Obtain a death certificate"
+        ],
+        "status": "unverified",
+        "jurisdiction": "unknown",
+        "applicantTypes": [
+          "self",
+          "family",
+          "minor"
+        ],
+        "source": {
+          "url": "https://moidev.moi.gov.ps/Procedures.aspx?Dept_ID=1",
+          "title": [
+            "المرجع الرسمي",
+            "Official reference"
+          ],
+          "checkedAt": "2026-12-10",
+          "publishedAt": null,
+          "jurisdiction": "unknown"
+        },
+        "fields": {
+          "authority": {
+            "status": "unavailable",
+            "value": null
+          },
+          "eligibility": {
+            "status": "unavailable",
+            "value": null
+          },
+          "documents": {
+            "status": "unavailable",
+            "value": null
+          },
+          "fee": {
+            "status": "unavailable",
+            "value": null
+          },
+          "duration": {
+            "status": "unavailable",
+            "value": null
+          },
+          "location": {
+            "status": "unavailable",
+            "value": null
+          },
+          "steps": {
+            "status": "unavailable",
+            "value": null
+          },
+          "application": {
+            "status": "unavailable",
+            "value": null
+          },
+          "online": {
+            "status": "unavailable",
+            "value": null
+          },
+          "alternatives": {
+            "status": "unavailable",
+            "value": null
+          }
+        }
+      },
+      {
+        "id": "CIV-006",
+        "group": "civil",
+        "base": "family",
+        "kind": "guidance",
+        "title": [
+          "مراجعة سجل عائلي",
+          "Review a family record"
+        ],
+        "aliases": [
+          "السجل العائلي",
+          "دفتر العائلة"
+        ],
+        "description": [
+          "مراجعة سجل عائلي",
+          "Review a family record"
+        ],
+        "status": "unverified",
+        "jurisdiction": "unknown",
+        "applicantTypes": [
+          "self",
+          "family",
+          "minor"
+        ],
+        "source": {
+          "url": "https://moidev.moi.gov.ps/Procedures.aspx?Dept_ID=1",
+          "title": [
+            "المرجع الرسمي",
+            "Official reference"
+          ],
+          "checkedAt": "2026-12-10",
+          "publishedAt": null,
+          "jurisdiction": "unknown"
+        },
+        "fields": {
+          "authority": {
+            "status": "unavailable",
+            "value": null
+          },
+          "eligibility": {
+            "status": "unavailable",
+            "value": null
+          },
+          "documents": {
+            "status": "unavailable",
+            "value": null
+          },
+          "fee": {
+            "status": "unavailable",
+            "value": null
+          },
+          "duration": {
+            "status": "unavailable",
+            "value": null
+          },
+          "location": {
+            "status": "unavailable",
+            "value": null
+          },
+          "steps": {
+            "status": "unavailable",
+            "value": null
+          },
+          "application": {
+            "status": "unavailable",
+            "value": null
+          },
+          "online": {
+            "status": "unavailable",
+            "value": null
+          },
+          "alternatives": {
+            "status": "unavailable",
+            "value": null
+          }
+        }
+      },
+      {
+        "id": "CIV-007",
+        "group": "civil",
+        "base": "marriage",
+        "kind": "guidance",
+        "title": [
+          "وثائق الزواج والطلاق",
+          "Marriage and divorce records"
+        ],
+        "aliases": [
+          "عقد زواج",
+          "شهادة طلاق"
+        ],
+        "description": [
+          "وثائق الزواج والطلاق",
+          "Marriage and divorce records"
+        ],
+        "status": "unverified",
+        "jurisdiction": "unknown",
+        "applicantTypes": [
+          "self",
+          "family",
+          "minor"
+        ],
+        "source": {
+          "url": "https://moidev.moi.gov.ps/Procedures.aspx?Dept_ID=1",
+          "title": [
+            "المرجع الرسمي",
+            "Official reference"
+          ],
+          "checkedAt": "2026-12-10",
+          "publishedAt": null,
+          "jurisdiction": "unknown"
+        },
+        "fields": {
+          "authority": {
+            "status": "unavailable",
+            "value": null
+          },
+          "eligibility": {
+            "status": "unavailable",
+            "value": null
+          },
+          "documents": {
+            "status": "unavailable",
+            "value": null
+          },
+          "fee": {
+            "status": "unavailable",
+            "value": null
+          },
+          "duration": {
+            "status": "unavailable",
+            "value": null
+          },
+          "location": {
+            "status": "unavailable",
+            "value": null
+          },
+          "steps": {
+            "status": "unavailable",
+            "value": null
+          },
+          "application": {
+            "status": "unavailable",
+            "value": null
+          },
+          "online": {
+            "status": "unavailable",
+            "value": null
+          },
+          "alternatives": {
+            "status": "unavailable",
+            "value": null
+          }
+        }
+      },
+      {
+        "id": "CIV-008",
+        "group": "civil",
+        "base": "other",
+        "kind": "guidance",
+        "title": [
+          "تصحيح بيانات الأحوال المدنية",
+          "Correct civil records"
+        ],
+        "aliases": [
+          "تعديل تاريخ الميلاد"
+        ],
+        "description": [
+          "تصحيح بيانات الأحوال المدنية",
+          "Correct civil records"
+        ],
+        "status": "partially_verified",
+        "jurisdiction": "gaza",
+        "applicantTypes": [
+          "self",
+          "family",
+          "minor"
+        ],
+        "source": {
+          "url": "https://www.moi.gov.ps/Home/Post/102960",
+          "title": [
+            "المرجع الرسمي",
+            "Official reference"
+          ],
+          "checkedAt": "2026-12-10",
+          "publishedAt": null,
+          "jurisdiction": "gaza"
+        },
+        "fields": {
+          "authority": {
+            "status": "unavailable",
+            "value": null
+          },
+          "eligibility": {
+            "status": "unavailable",
+            "value": null
+          },
+          "documents": {
+            "status": "unavailable",
+            "value": null
+          },
+          "fee": {
+            "status": "unavailable",
+            "value": null
+          },
+          "duration": {
+            "status": "unavailable",
+            "value": null
+          },
+          "location": {
+            "status": "unavailable",
+            "value": null
+          },
+          "steps": {
+            "status": "unavailable",
+            "value": null
+          },
+          "application": {
+            "status": "unavailable",
+            "value": null
+          },
+          "online": {
+            "status": "unavailable",
+            "value": null
+          },
+          "alternatives": {
+            "status": "unavailable",
+            "value": null
+          }
+        }
+      },
+      {
+        "id": "LAND-001",
+        "group": "property",
+        "base": "property",
+        "kind": "guidance",
+        "title": [
+          "استخراج سند تسجيل أرض",
+          "Obtain a land registration deed"
+        ],
+        "aliases": [
+          "كوشان الأرض",
+          "سند الأرض"
+        ],
+        "description": [
+          "استخراج سند تسجيل أرض",
+          "Obtain a land registration deed"
+        ],
+        "status": "unverified",
+        "jurisdiction": "unknown",
+        "applicantTypes": [
+          "self",
+          "family",
+          "minor"
+        ],
+        "source": {
+          "url": "https://www.pla.pna.ps/ar",
+          "title": [
+            "المرجع الرسمي",
+            "Official reference"
+          ],
+          "checkedAt": "2026-12-10",
+          "publishedAt": null,
+          "jurisdiction": "unknown"
+        },
+        "fields": {
+          "authority": {
+            "status": "unavailable",
+            "value": null
+          },
+          "eligibility": {
+            "status": "unavailable",
+            "value": null
+          },
+          "documents": {
+            "status": "unavailable",
+            "value": null
+          },
+          "fee": {
+            "status": "unavailable",
+            "value": null
+          },
+          "duration": {
+            "status": "unavailable",
+            "value": null
+          },
+          "location": {
+            "status": "unavailable",
+            "value": null
+          },
+          "steps": {
+            "status": "unavailable",
+            "value": null
+          },
+          "application": {
+            "status": "unavailable",
+            "value": null
+          },
+          "online": {
+            "status": "unavailable",
+            "value": null
+          },
+          "alternatives": {
+            "status": "unavailable",
+            "value": null
+          }
+        }
+      },
+      {
+        "id": "LAND-002",
+        "group": "property",
+        "base": "property",
+        "kind": "guidance",
+        "title": [
+          "استعادة وثيقة ملكية مفقودة",
+          "Recover a missing property record"
+        ],
+        "aliases": [
+          "كوشان ضايع"
+        ],
+        "description": [
+          "استعادة وثيقة ملكية مفقودة",
+          "Recover a missing property record"
+        ],
+        "status": "unverified",
+        "jurisdiction": "unknown",
+        "applicantTypes": [
+          "self",
+          "family",
+          "minor"
+        ],
+        "source": {
+          "url": "https://www.pla.pna.ps/ar",
+          "title": [
+            "المرجع الرسمي",
+            "Official reference"
+          ],
+          "checkedAt": "2026-12-10",
+          "publishedAt": null,
+          "jurisdiction": "unknown"
+        },
+        "fields": {
+          "authority": {
+            "status": "unavailable",
+            "value": null
+          },
+          "eligibility": {
+            "status": "unavailable",
+            "value": null
+          },
+          "documents": {
+            "status": "unavailable",
+            "value": null
+          },
+          "fee": {
+            "status": "unavailable",
+            "value": null
+          },
+          "duration": {
+            "status": "unavailable",
+            "value": null
+          },
+          "location": {
+            "status": "unavailable",
+            "value": null
+          },
+          "steps": {
+            "status": "unavailable",
+            "value": null
+          },
+          "application": {
+            "status": "unavailable",
+            "value": null
+          },
+          "online": {
+            "status": "unavailable",
+            "value": null
+          },
+          "alternatives": {
+            "status": "unavailable",
+            "value": null
+          }
+        }
+      },
+      {
+        "id": "LAND-003",
+        "group": "property",
+        "base": "property",
+        "kind": "guidance",
+        "title": [
+          "الجهة المختصة بمعاملات الأراضي",
+          "Find the land records authority"
+        ],
+        "aliases": [
+          "سلطة الأراضي"
+        ],
+        "description": [
+          "الجهة المختصة بمعاملات الأراضي",
+          "Find the land records authority"
+        ],
+        "status": "partially_verified",
+        "jurisdiction": "unknown",
+        "applicantTypes": [
+          "self",
+          "family",
+          "minor"
+        ],
+        "source": {
+          "url": "https://www.pla.pna.ps/ar",
+          "title": [
+            "المرجع الرسمي",
+            "Official reference"
+          ],
+          "checkedAt": "2026-12-10",
+          "publishedAt": null,
+          "jurisdiction": "unknown"
+        },
+        "fields": {
+          "authority": {
+            "status": "verified",
+            "value": [
+              "سلطة الأراضي الفلسطينية",
+              "Palestinian Land Authority"
+            ],
+            "source": "https://www.pla.pna.ps/ar"
+          },
+          "eligibility": {
+            "status": "unavailable",
+            "value": null
+          },
+          "documents": {
+            "status": "unavailable",
+            "value": null
+          },
+          "fee": {
+            "status": "unavailable",
+            "value": null
+          },
+          "duration": {
+            "status": "unavailable",
+            "value": null
+          },
+          "location": {
+            "status": "unavailable",
+            "value": null
+          },
+          "steps": {
+            "status": "unavailable",
+            "value": null
+          },
+          "application": {
+            "status": "unavailable",
+            "value": null
+          },
+          "online": {
+            "status": "unavailable",
+            "value": null
+          },
+          "alternatives": {
+            "status": "unavailable",
+            "value": null
+          }
+        }
+      },
+      {
+        "id": "VEH-001",
+        "group": "vehicle",
+        "base": "license",
+        "kind": "guidance",
+        "title": [
+          "إصدار رخصة قيادة",
+          "Issue a driving licence"
+        ],
+        "aliases": [
+          "رخصة لأول مرة"
+        ],
+        "description": [
+          "إصدار رخصة قيادة",
+          "Issue a driving licence"
+        ],
+        "status": "unverified",
+        "jurisdiction": "unknown",
+        "applicantTypes": [
+          "self",
+          "family",
+          "minor"
+        ],
+        "source": {
+          "url": "https://eportal.gov.ps/",
+          "title": [
+            "المرجع الرسمي",
+            "Official reference"
+          ],
+          "checkedAt": "2026-12-10",
+          "publishedAt": null,
+          "jurisdiction": "unknown"
+        },
+        "fields": {
+          "authority": {
+            "status": "partially_verified",
+            "value": [
+              "الجهة المختصة بترخيص المركبات",
+              "Vehicle licensing authority"
+            ],
+            "source": "https://eportal.gov.ps/"
+          },
+          "eligibility": {
+            "status": "unavailable",
+            "value": null
+          },
+          "documents": {
+            "status": "unavailable",
+            "value": null
+          },
+          "fee": {
+            "status": "unavailable",
+            "value": null
+          },
+          "duration": {
+            "status": "unavailable",
+            "value": null
+          },
+          "location": {
+            "status": "unavailable",
+            "value": null
+          },
+          "steps": {
+            "status": "unavailable",
+            "value": null
+          },
+          "application": {
+            "status": "unavailable",
+            "value": null
+          },
+          "online": {
+            "status": "unavailable",
+            "value": null
+          },
+          "alternatives": {
+            "status": "unavailable",
+            "value": null
+          }
+        }
+      },
+      {
+        "id": "VEH-002",
+        "group": "vehicle",
+        "base": "license",
+        "kind": "guidance",
+        "title": [
+          "تجديد رخصة القيادة",
+          "Renew a driving licence"
+        ],
+        "aliases": [
+          "تجديد الرخصة",
+          "رخصتي انتهت"
+        ],
+        "description": [
+          "تجديد رخصة القيادة",
+          "Renew a driving licence"
+        ],
+        "status": "unverified",
+        "jurisdiction": "unknown",
+        "applicantTypes": [
+          "self",
+          "family",
+          "minor"
+        ],
+        "source": {
+          "url": "https://eportal.gov.ps/",
+          "title": [
+            "المرجع الرسمي",
+            "Official reference"
+          ],
+          "checkedAt": "2026-12-10",
+          "publishedAt": null,
+          "jurisdiction": "unknown"
+        },
+        "fields": {
+          "authority": {
+            "status": "partially_verified",
+            "value": [
+              "الجهة المختصة بترخيص المركبات",
+              "Vehicle licensing authority"
+            ],
+            "source": "https://eportal.gov.ps/"
+          },
+          "eligibility": {
+            "status": "unavailable",
+            "value": null
+          },
+          "documents": {
+            "status": "unavailable",
+            "value": null
+          },
+          "fee": {
+            "status": "unavailable",
+            "value": null
+          },
+          "duration": {
+            "status": "unavailable",
+            "value": null
+          },
+          "location": {
+            "status": "unavailable",
+            "value": null
+          },
+          "steps": {
+            "status": "unavailable",
+            "value": null
+          },
+          "application": {
+            "status": "unavailable",
+            "value": null
+          },
+          "online": {
+            "status": "unavailable",
+            "value": null
+          },
+          "alternatives": {
+            "status": "unavailable",
+            "value": null
+          }
+        }
+      },
+      {
+        "id": "VEH-003",
+        "group": "vehicle",
+        "base": "license",
+        "kind": "guidance",
+        "title": [
+          "رخصة قيادة بدل فاقد أو تالف",
+          "Replace a lost or damaged licence"
+        ],
+        "aliases": [
+          "رخصتي ضاعت"
+        ],
+        "description": [
+          "رخصة قيادة بدل فاقد أو تالف",
+          "Replace a lost or damaged licence"
+        ],
+        "status": "unverified",
+        "jurisdiction": "unknown",
+        "applicantTypes": [
+          "self",
+          "family",
+          "minor"
+        ],
+        "source": {
+          "url": "https://eportal.gov.ps/",
+          "title": [
+            "المرجع الرسمي",
+            "Official reference"
+          ],
+          "checkedAt": "2026-12-10",
+          "publishedAt": null,
+          "jurisdiction": "unknown"
+        },
+        "fields": {
+          "authority": {
+            "status": "partially_verified",
+            "value": [
+              "الجهة المختصة بترخيص المركبات",
+              "Vehicle licensing authority"
+            ],
+            "source": "https://eportal.gov.ps/"
+          },
+          "eligibility": {
+            "status": "unavailable",
+            "value": null
+          },
+          "documents": {
+            "status": "unavailable",
+            "value": null
+          },
+          "fee": {
+            "status": "unavailable",
+            "value": null
+          },
+          "duration": {
+            "status": "unavailable",
+            "value": null
+          },
+          "location": {
+            "status": "unavailable",
+            "value": null
+          },
+          "steps": {
+            "status": "unavailable",
+            "value": null
+          },
+          "application": {
+            "status": "unavailable",
+            "value": null
+          },
+          "online": {
+            "status": "unavailable",
+            "value": null
+          },
+          "alternatives": {
+            "status": "unavailable",
+            "value": null
+          }
+        }
+      },
+      {
+        "id": "EXC-001",
+        "group": "recovery",
+        "base": "other",
+        "kind": "guidance",
+        "title": [
+          "فقدان عدة وثائق",
+          "Recover multiple missing documents"
+        ],
+        "aliases": [
+          "ضاعت كل أوراقي"
+        ],
+        "description": [
+          "فقدان عدة وثائق",
+          "Recover multiple missing documents"
+        ],
+        "status": "unverified",
+        "jurisdiction": "unknown",
+        "applicantTypes": [
+          "self",
+          "family",
+          "minor"
+        ],
+        "source": {
+          "url": "https://eportal.gov.ps/",
+          "title": [
+            "المرجع الرسمي",
+            "Official reference"
+          ],
+          "checkedAt": "2026-12-10",
+          "publishedAt": null,
+          "jurisdiction": "unknown"
+        },
+        "fields": {
+          "authority": {
+            "status": "unavailable",
+            "value": null
+          },
+          "eligibility": {
+            "status": "unavailable",
+            "value": null
+          },
+          "documents": {
+            "status": "unavailable",
+            "value": null
+          },
+          "fee": {
+            "status": "unavailable",
+            "value": null
+          },
+          "duration": {
+            "status": "unavailable",
+            "value": null
+          },
+          "location": {
+            "status": "unavailable",
+            "value": null
+          },
+          "steps": {
+            "status": "unavailable",
+            "value": null
+          },
+          "application": {
+            "status": "unavailable",
+            "value": null
+          },
+          "online": {
+            "status": "unavailable",
+            "value": null
+          },
+          "alternatives": {
+            "status": "unavailable",
+            "value": null
+          }
+        }
+      },
+      {
+        "id": "EXC-002",
+        "group": "recovery",
+        "base": "other",
+        "kind": "guidance",
+        "title": [
+          "تلف الوثائق في الحرب أو النزوح",
+          "Recover documents damaged by war or displacement"
+        ],
+        "aliases": [
+          "أوراقي تلفت بالنزوح"
+        ],
+        "description": [
+          "تلف الوثائق في الحرب أو النزوح",
+          "Recover documents damaged by war or displacement"
+        ],
+        "status": "unverified",
+        "jurisdiction": "unknown",
+        "applicantTypes": [
+          "self",
+          "family",
+          "minor"
+        ],
+        "source": {
+          "url": "https://eportal.gov.ps/",
+          "title": [
+            "المرجع الرسمي",
+            "Official reference"
+          ],
+          "checkedAt": "2026-12-10",
+          "publishedAt": null,
+          "jurisdiction": "unknown"
+        },
+        "fields": {
+          "authority": {
+            "status": "unavailable",
+            "value": null
+          },
+          "eligibility": {
+            "status": "unavailable",
+            "value": null
+          },
+          "documents": {
+            "status": "unavailable",
+            "value": null
+          },
+          "fee": {
+            "status": "unavailable",
+            "value": null
+          },
+          "duration": {
+            "status": "unavailable",
+            "value": null
+          },
+          "location": {
+            "status": "unavailable",
+            "value": null
+          },
+          "steps": {
+            "status": "unavailable",
+            "value": null
+          },
+          "application": {
+            "status": "unavailable",
+            "value": null
+          },
+          "online": {
+            "status": "unavailable",
+            "value": null
+          },
+          "alternatives": {
+            "status": "unavailable",
+            "value": null
+          }
+        }
+      },
+      {
+        "id": "EXC-003",
+        "group": "recovery",
+        "base": "other",
+        "kind": "guidance",
+        "title": [
+          "عدم توفر النسخ الأصلية",
+          "Prepare without originals"
+        ],
+        "aliases": [
+          "ما معي الأصل"
+        ],
+        "description": [
+          "عدم توفر النسخ الأصلية",
+          "Prepare without originals"
+        ],
+        "status": "unverified",
+        "jurisdiction": "unknown",
+        "applicantTypes": [
+          "self",
+          "family",
+          "minor"
+        ],
+        "source": {
+          "url": "https://eportal.gov.ps/",
+          "title": [
+            "المرجع الرسمي",
+            "Official reference"
+          ],
+          "checkedAt": "2026-12-10",
+          "publishedAt": null,
+          "jurisdiction": "unknown"
+        },
+        "fields": {
+          "authority": {
+            "status": "unavailable",
+            "value": null
+          },
+          "eligibility": {
+            "status": "unavailable",
+            "value": null
+          },
+          "documents": {
+            "status": "unavailable",
+            "value": null
+          },
+          "fee": {
+            "status": "unavailable",
+            "value": null
+          },
+          "duration": {
+            "status": "unavailable",
+            "value": null
+          },
+          "location": {
+            "status": "unavailable",
+            "value": null
+          },
+          "steps": {
+            "status": "unavailable",
+            "value": null
+          },
+          "application": {
+            "status": "unavailable",
+            "value": null
+          },
+          "online": {
+            "status": "unavailable",
+            "value": null
+          },
+          "alternatives": {
+            "status": "unavailable",
+            "value": null
+          }
+        }
+      },
+      {
+        "id": "EXC-004",
+        "group": "recovery",
+        "base": "other",
+        "kind": "guidance",
+        "title": [
+          "التحقّق من بدائل الوثائق",
+          "Check possible alternative documents"
+        ],
+        "aliases": [
+          "إثبات بديل"
+        ],
+        "description": [
+          "التحقّق من بدائل الوثائق",
+          "Check possible alternative documents"
+        ],
+        "status": "unverified",
+        "jurisdiction": "unknown",
+        "applicantTypes": [
+          "self",
+          "family",
+          "minor"
+        ],
+        "source": {
+          "url": "https://eportal.gov.ps/",
+          "title": [
+            "المرجع الرسمي",
+            "Official reference"
+          ],
+          "checkedAt": "2026-12-10",
+          "publishedAt": null,
+          "jurisdiction": "unknown"
+        },
+        "fields": {
+          "authority": {
+            "status": "unavailable",
+            "value": null
+          },
+          "eligibility": {
+            "status": "unavailable",
+            "value": null
+          },
+          "documents": {
+            "status": "unavailable",
+            "value": null
+          },
+          "fee": {
+            "status": "unavailable",
+            "value": null
+          },
+          "duration": {
+            "status": "unavailable",
+            "value": null
+          },
+          "location": {
+            "status": "unavailable",
+            "value": null
+          },
+          "steps": {
+            "status": "unavailable",
+            "value": null
+          },
+          "application": {
+            "status": "unavailable",
+            "value": null
+          },
+          "online": {
+            "status": "unavailable",
+            "value": null
+          },
+          "alternatives": {
+            "status": "unavailable",
+            "value": null
+          }
+        }
+      },
+      {
+        "id": "EXC-005",
+        "group": "recovery",
+        "base": "other",
+        "kind": "guidance",
+        "title": [
+          "اختلاف البيانات بين الوثائق",
+          "Review conflicting document details"
+        ],
+        "aliases": [
+          "اختلاف الاسم بين الوثائق",
+          "تاريخ ميلاد مختلف"
+        ],
+        "description": [
+          "اختلاف البيانات بين الوثائق",
+          "Review conflicting document details"
+        ],
+        "status": "unverified",
+        "jurisdiction": "unknown",
+        "applicantTypes": [
+          "self",
+          "family",
+          "minor"
+        ],
+        "source": {
+          "url": "https://eportal.gov.ps/",
+          "title": [
+            "المرجع الرسمي",
+            "Official reference"
+          ],
+          "checkedAt": "2026-12-10",
+          "publishedAt": null,
+          "jurisdiction": "unknown"
+        },
+        "fields": {
+          "authority": {
+            "status": "unavailable",
+            "value": null
+          },
+          "eligibility": {
+            "status": "unavailable",
+            "value": null
+          },
+          "documents": {
+            "status": "unavailable",
+            "value": null
+          },
+          "fee": {
+            "status": "unavailable",
+            "value": null
+          },
+          "duration": {
+            "status": "unavailable",
+            "value": null
+          },
+          "location": {
+            "status": "unavailable",
+            "value": null
+          },
+          "steps": {
+            "status": "unavailable",
+            "value": null
+          },
+          "application": {
+            "status": "unavailable",
+            "value": null
+          },
+          "online": {
+            "status": "unavailable",
+            "value": null
+          },
+          "alternatives": {
+            "status": "unavailable",
+            "value": null
+          }
+        }
+      },
+      {
+        "id": "EXC-006",
+        "group": "recovery",
+        "base": "family",
+        "kind": "guidance",
+        "title": [
+          "استعادة وثائق طفل أو فرد من العائلة",
+          "Recover a child or family member’s documents"
+        ],
+        "aliases": [
+          "وثائق ابني",
+          "وثائق أطفالي"
+        ],
+        "description": [
+          "استعادة وثائق طفل أو فرد من العائلة",
+          "Recover a child or family member’s documents"
+        ],
+        "status": "unverified",
+        "jurisdiction": "unknown",
+        "applicantTypes": [
+          "self",
+          "family",
+          "minor"
+        ],
+        "source": {
+          "url": "https://eportal.gov.ps/",
+          "title": [
+            "المرجع الرسمي",
+            "Official reference"
+          ],
+          "checkedAt": "2026-12-10",
+          "publishedAt": null,
+          "jurisdiction": "unknown"
+        },
+        "fields": {
+          "authority": {
+            "status": "unavailable",
+            "value": null
+          },
+          "eligibility": {
+            "status": "unavailable",
+            "value": null
+          },
+          "documents": {
+            "status": "unavailable",
+            "value": null
+          },
+          "fee": {
+            "status": "unavailable",
+            "value": null
+          },
+          "duration": {
+            "status": "unavailable",
+            "value": null
+          },
+          "location": {
+            "status": "unavailable",
+            "value": null
+          },
+          "steps": {
+            "status": "unavailable",
+            "value": null
+          },
+          "application": {
+            "status": "unavailable",
+            "value": null
+          },
+          "online": {
+            "status": "unavailable",
+            "value": null
+          },
+          "alternatives": {
+            "status": "unavailable",
+            "value": null
+          }
+        }
+      }
+    ]
+  }
+}

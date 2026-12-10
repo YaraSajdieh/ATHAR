@@ -1,0 +1,191 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+
+const source=await readFile(new URL('../dist/server/index.js',import.meta.url),'utf8');
+const {default:worker}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const origin='https://athar.test';
+const fixtureKey={GEMINI_API_KEY:'fixture-only'};
+let last=0;
+const call=(turns,env=fixtureKey,options={})=>worker.fetch(new Request(origin+'/api/assistant',{
+ method:'POST',
+ headers:{origin,'content-type':'application/json','cf-connecting-ip':options.ip||'fixture-'+(++last)},
+ body:JSON.stringify({lang:'ar',turns,...options.body})
+}),env);
+function model(t,route,assertPrompt=()=>{}){
+ t.mock.method(globalThis,'fetch',async (url,request)=>{
+  assert.match(url,/generativelanguage\.googleapis\.com/);
+  const prompt=JSON.parse(request.body);
+  assertPrompt(JSON.parse(prompt.contents[0].parts[0].text));
+  return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({variant:'none',category:'none',query:'',...route})}]}}]});
+ });
+}
+const scenarios=[
+ ['كم تكلفة تجديد الهوية؟',{intent:'fee',service:'identity',variant:'renew'},/لا تتوفر لدي معلومات رسمية مؤكدة/,/Dept_ID=1/],
+ ['فقدت هويتي، شو أعمل؟',{intent:'lost',service:'identity',variant:'lost'},/لا تتوفر لدي معلومات رسمية مؤكدة/,/SEQ_ID=4/],
+ ['كيف أستعيد شهادة ميلاد مفقودة؟',{intent:'lost',service:'birth',variant:'duplicate'},/إذا لم تعد لديك نسخة/,/SEQ_ID=21/],
+ ['عندي اختلاف بالاسم بين وثيقتين، كيف أتصرف؟',{intent:'mismatch',service:'none'},/الجهة التي أصدرت الوثيقة/,/eportal/],
+ ['هل بتقدر تفحص صورة وثيقة؟',{intent:'analysis',service:'none'},/غير متصل/,null],
+ ['اريد بيانات هوية أختي',{intent:'family_private',service:'family'},/محجوبة/,null],
+ ['What are the fees for a standard passport renewal?',{intent:'fee',service:'passport',variant:'renew'},/35 dinars/,/SEQ_ID=40/],
+ ['كم مدة إصدار الجواز؟',{intent:'duration',service:'passport'},/لا تتوفر لدي معلومات رسمية مؤكدة/,/Dept_ID=2/]
+];
+for(const [question,route,answer,url] of scenarios){
+ test(question,async t=>{
+  model(t,route);
+  const res=await call([question],fixtureKey,{body:{lang:question.startsWith('What')?'en':'ar'}});
+  assert.equal(res.status,200);
+  const result=await res.json();
+  assert.match(result.blocks.map(b=>b.text).join('\n'),answer);
+  if(url){assert.match(result.sources[0].url,url);assert.equal(result.sources[0].verifiedAt,'2026-12-09');}
+  else assert.equal(result.sources.length,0);
+ });
+}
+test('Follow-up passes context, redacts ID-like data and ignores extra metadata',async t=>{
+ model(t,{intent:'fee',service:'identity',variant:'damaged'},data=>{
+  assert.equal(data.previous.service,'identity');
+  assert.equal(data.previous.variant,'damaged');
+  assert.match(data.visitorMessages[1],/\[redacted\]/);
+  assert(!JSON.stringify(data).includes('fileContents'));
+ });
+ const res=await call(['هويتي تلفت','طيب قديش؟ 123456789'],fixtureKey,{body:{context:{service:'identity',variant:'damaged',intent:'lost'},fileContents:'private'}});
+ assert.match((await res.json()).blocks[0].text,/7 دينار/);
+});
+for(const [text,intent] of [['شو الوثائق اللي قربت تنتهي عندي؟','expiry'],['شو المعاملات اللي لسه ما خلصتها؟','plans'],['شو عندي تذكيرات؟','reminders'],['شو ناقصني عشان أجهز معاملتي؟','readiness']]){
+ test('Returns read-only intent: '+intent,async t=>{
+  model(t,{intent,service:'none'});
+  const result=await (await call([text])).json();
+  assert.equal(result.route.intent,intent);
+  assert.deepEqual(result.requiredCategories,[]);
+ });
+}
+test('No key returns explicit 503 and preserves app routes',async()=>{
+ assert.equal((await call(['أهلا'],{})).status,503);
+ for(const path of ['/','/assistant','/dashboard/','/documents','/readiness','/login','/app.js','/styles.css']){
+  assert.equal((await worker.fetch(new Request(origin+path),{})).status,200);
+ }
+ assert.equal((await worker.fetch(new Request(origin+'/server/index.js'),{})).status,404);
+});
+test('Provider failure and rate limiting have explicit statuses',async t=>{
+ t.mock.method(globalThis,'fetch',async()=>new Response(null,{status:500}));
+ assert.equal((await call(['سؤال'])).status,502);
+ for(let i=0;i<12;i++)await call(['سؤال'],fixtureKey,{ip:'rate-window'});
+ assert.equal((await call(['سؤال'],fixtureKey,{ip:'rate-window'})).status,429);
+ assert.equal((await call(['x'.repeat(901)])).status,400);
+});
+
+test('Jordan travel question returns target and readiness, not the general plan list',async t=>{
+ model(t,{intent:'readiness',service:'travel',target:'الأردن'},data=>{
+  assert.equal(data.previous.target,'الأردن');
+ });
+ const result=await (await call(['شو ناقصني عشان أجهز للسفر إلى الأردن؟'],fixtureKey,{
+  body:{context:{intent:'readiness',service:'travel',target:'الأردن'}}
+ })).json();
+ assert.equal(result.route.target,'الأردن');
+ assert.equal(result.route.intent,'readiness');
+});
+
+test('Plan priority checks expiry on the planned day and keeps raw fields away from Gemini',async t=>{
+ const {calendarDays,preparationFacts}=await import('data:text/javascript;base64,'+
+  Buffer.from(await readFile(new URL('../dist/assistant-facts.js',import.meta.url))).toString('base64'));
+ assert.equal(calendarDays('2026-03-29','2026-03-28'),1);
+ assert.equal(calendarDays('2026-02-29','2026-02-28'),null);
+ const rows=[
+  {completed:true,document:true,verification:false,expiryOffsets:[18]},
+  {completed:false,document:false,verification:true,expiryOffsets:[]},
+  {completed:false,document:true,verification:false,expiryOffsets:[]}
+ ];
+ const facts=preparationFacts({planDays:18,rows});
+ assert.equal(facts.completion,33);
+ assert.deepEqual(facts.rows.map(r=>r.status),['expires_by_plan','official','missing']);
+ t.mock.method(globalThis,'fetch',async (url,init)=>{
+  const sent=JSON.parse(init.body).contents[0].parts[0].text;
+  assert(!sent.includes('TEST_PRIVATE_PASSPORT_TITLE'));
+  assert(!sent.includes('expiryOffsets'));
+  assert.match(sent,/expires_by_plan/);
+  return Response.json({candidates:[{content:{parts:[{text:'{"priority":"expires_by_plan"}'}]}}]});
+ });
+ const body={mode:'prioritize',anonymousConsent:false,planDays:18,rows:rows.map(r=>({...r,title:'TEST_PRIVATE_PASSPORT_TITLE'}))};
+ assert.equal((await call([],fixtureKey,{body})).status,403);
+ const res=await call([],fixtureKey,{body:{...body,anonymousConsent:true}});
+ assert.equal(res.status,200);
+ assert.deepEqual(await res.json(),{priority:'expires_by_plan',model:'gemini-3.5-flash-lite',completion:33,remaining:2});
+});
+
+test('Priority follow-up remains a readiness question on the same named plan',async t=>{
+ model(t,{intent:'procedure',service:'travel',target:'الأردن'});
+ const result=await (await call(['طيب إيش أهم إشي أعمله قبل السفر؟'],fixtureKey,{
+  body:{context:{intent:'readiness',service:'travel',target:'الأردن'}}
+ })).json();
+ assert.equal(result.route.intent,'readiness');
+});
+
+test('Concurrent duplicate requests share one model call',async t=>{
+ let count=0;
+ t.mock.method(globalThis,'fetch',async()=>{
+  count++;
+  await new Promise(resolve=>setTimeout(resolve,20));
+  return Response.json({candidates:[{content:{parts:[{text:'{"intent":"fee","service":"identity","variant":"damaged"}'}]}}]});
+ });
+ const options={ip:'same-visitor',body:{requestId:'same-request-id-123456'}};
+ const responses=await Promise.all([call(['كم رسوم بدل تالف؟'],fixtureKey,options),call(['كم رسوم بدل تالف؟'],fixtureKey,options)]);
+ assert.equal(count,1);
+ assert.deepEqual(await responses[0].json(),await responses[1].json());
+});
+
+test('Readiness catalog is served without the Gemini secret',async()=>{
+ const res=await worker.fetch(new Request(origin+'/readiness-knowledge.json'),{});
+ assert.equal(res.status,200);
+ const data=await res.json();
+ assert.equal(data.catalog.length,30);
+ assert.equal(data.researchRecords,30);
+});
+test('Contextual Palestinian Arabic fee question uses the selected jurisdiction',async t=>{
+ model(t,{intent:'fee',service:'passport',variant:'renew'},prompt=>{
+  assert.equal(prompt.previous.record.id,'PASS-002');
+  assert.ok(!JSON.stringify(prompt).includes('private-plan-id'));
+ });
+ for(const jurisdiction of ['gaza','west_bank','abroad']){
+  const response=await call(['طيب قديش بتكلّف المعاملة؟'],fixtureKey,{body:{
+   context:{record:'PASS-002',jurisdiction,plan:'private-plan-id'}
+  }});
+  assert.equal(response.status,200);
+  const data=await response.json();
+  assert.equal(data.route.jurisdiction,jurisdiction);
+  assert.equal(data.route.model,'gemini-3.5-flash-lite');
+  assert.equal(data.blocks.some(b=>b.text.includes('35')),jurisdiction==='gaza');
+ }
+});
+
+test('Explicit jurisdiction overrides the linked plan and guards standalone answers',async t=>{
+ model(t,{intent:'fee',service:'passport',variant:'renew'});
+ for(const context of [{record:'PASS-002',jurisdiction:'gaza'},null]){
+  const res=await call(['طيب بالضفة الغربية قديش رسوم تجديد الجواز؟'],fixtureKey,{body:{context}});
+  assert.equal(res.status,200);
+  const answer=await res.json();
+  assert.equal(answer.route.jurisdiction,'west_bank');
+  assert.equal(answer.route.record,'PASS-002');
+  assert.doesNotMatch(answer.blocks.map(b=>b.text).join(' '),/35/);
+ }
+});
+test('Primary quota switches once to verified Flash Lite fallback and respects cooldowns',async t=>{
+ const requests=[];
+ t.mock.method(globalThis,'fetch',async (url,init)=>{
+  requests.push(url);
+  if(url.endsWith('/gemini-3.5-flash-lite:generateContent'))return Response.json({error:{status:'RESOURCE_EXHAUSTED'}},{status:429,headers:{'retry-after':'60'}});
+  if(url.endsWith('/gemini-3.1-flash-lite'))return Response.json({name:'models/gemini-3.1-flash-lite',supportedGenerationMethods:['generateContent']});
+  assert.match(url,/gemini-3.1-flash-lite:generateContent$/);
+  assert.equal(JSON.parse(init.body).generationConfig.thinkingConfig.thinkingLevel,'minimal');
+  if(requests.length===4)return Response.json({error:{status:'RESOURCE_EXHAUSTED'}},{status:429,headers:{'retry-after':'30'}});
+  return Response.json({candidates:[{content:{parts:[{text:'{"intent":"fee","service":"identity","variant":"damaged"}'}]}}]});
+ });
+ const response=await call(['كم رسوم بدل تالف؟']);
+ assert.equal(response.status,200);
+ assert.equal((await response.json()).route.model,'gemini-3.1-flash-lite');
+ assert.equal(requests.length,3);
+ const busy=await call(['سؤال آخر']);
+ assert.equal(busy.status,429);
+ assert.equal(busy.headers.get('retry-after'),'30');
+ assert.equal((await call(['سؤال ثالث'])).status,429);
+ assert.equal(requests.length,4);
+});
