@@ -106,12 +106,13 @@ function typoService(text){
  return Object.keys(typoTerms).find(service=>words.some(word=>typoTerms[service].some(term=>oneEditApart(word,term))));
 }
 function assistantCase(text,service){
- if(/ضاع|ضياع|ضايع|فقد|فاقد|lost|missing/u.test(text))return service==='birth'?'duplicate':'lost';
+ if(/ضاع|ضياع|ضايع|ضيعت|فقد|فاقد|lost|missing/u.test(text))return service==='birth'?'duplicate':'lost';
  if(/تالف|تلف|ممزع|damag/u.test(text))return 'damaged';
  if(/تصحيح|تعديل|صحح|correct|mismatch/u.test(text))return 'correction';
  if(/لاول|اول مره|(?:^| )جديد(?: |$)|first|initial/u.test(text))return 'first';
  if(/جدد|تجديد|منتهي|انته|بالي|renew|expir/u.test(text))return 'renew';
  if(service==='birth'&&/نسخه ثانيه|نسخه بديله|duplicate|second copy/u.test(text))return 'duplicate';
+ if(service==='birth'&&/(?:تسجيل|اسجل|بسجل|نسجل|register).*(?:ميلاد|مولود|ولاده|birth)/u.test(text))return 'register';
  return 'none';
 }
 const recoveryMatch=text=>[
@@ -401,7 +402,7 @@ export function composeRetrieved({route,record,clarification,askScope},lang){
   duration:cardField('duration'),location:cardField('location'),
   record:record.id,jurisdiction:route.jurisdiction,service:record.base,legacy:Boolean(record.legacy)};
  if(!sources.length){
-  if(assistantScopes.includes(record.jurisdiction)&&!sameScope){
+  if(assistantScopes.includes(record.jurisdiction)&&!sameScope||record.id==='ID-002'&&['west_bank','abroad'].includes(route.jurisdiction)){
    sources.push({url:'https://eportal.gov.ps/',title:pick(assistantAuthorities.portal),authority:pick(assistantAuthorities.portal),
     verifiedAt:null,fields:[]});
   }else cite(record.source.url);

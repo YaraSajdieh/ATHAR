@@ -169,6 +169,7 @@ test('Lost-ID law is independent of filing jurisdiction without borrowing local 
  assert.equal(fee.route.jurisdiction,'west_bank');
  assert.match(text(fee),/غير مؤكدة.*الرسوم/);
  assert.equal(fee.evidence.length,0);
+ assert.equal(fee.sources[0].url,'https://eportal.gov.ps/');
 });
 
 test('An unknown service jurisdiction still triggers a filing question',()=>{
@@ -182,4 +183,11 @@ test('Overseas ID guidance uses the scope-specific article only when applicable'
  assert.equal(overseas.route.jurisdiction,'abroad');
  assert.match(text(overseas),/المادة 46/);
  assert.match(text(overseas),/الممثليات الفلسطينية/);
+});
+
+test('Local dialect maps lost IDs and a newborn registration without model hints',()=>{
+ assert.equal(ask('ضيعت هويتي شو أعمل؟').route.record,'ID-002');
+ const birth=ask('ابني انولد من أسبوع، كيف بسجل الميلاد؟');
+ assert.equal(birth.route.record,'CIV-003');
+ assert.match(text(birth),/عشرة أيام/);
 });
