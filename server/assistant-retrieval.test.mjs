@@ -46,14 +46,61 @@ test('Location of application takes precedence when current location is distingu
  const answer=ask('أنا من غزة وحالياً موجود بالضفة، شو أعمل؟',ask('جوازي منتهي').route);
  assert.equal(answer.route.jurisdiction,'west_bank');
  assert.doesNotMatch(text(answer),/35/);
+ assert.doesNotMatch(answer.sources[0].url,/SEQ_ID=40/);
+});
+test('Use the explicitly named filing location across origins without mixing regional evidence',()=>{
+ const correction=ask('أنا من الضفة وحاليا موجود بغزة',ask('جوازي منتهي').route);
+ assert.equal(correction.route.jurisdiction,'gaza');
+ assert.ok(correction.evidence.some(x=>x.id==='documents'));
+ const mission=ask('أنا من غزة وسأقدّم في السفارة بالخارج',correction.route);
+ assert.equal(mission.route.jurisdiction,'abroad');
+ assert.equal(mission.route.record,'PASS-002');
+ assert.equal(mission.evidence.length,0);
+});
+test('Do not pick a fee for a single jurisdiction from an unresolved comparison',()=>{
+ const reply=ask('قديش الرسوم بغزة والضفة لتجديد جواز؟');
+ assert.equal(reply.route.jurisdiction,'unknown');
+ assert.match(reply.clarification,/وين رح تقدّم/);
+ assert.equal(reply.evidence.length,0);
+});
+test('Dialect processing-time questions do not cause an unrelated fee answer',()=>{
+ for(const question of ['قديش بحتاج وقت عشان أجدد الجواز في غزة؟','قديش وقت استخراج جواز لأول مرة في غزة؟','كم بدي وقت عشان أجدد جوازي في غزة؟']){
+  const reply=ask(question);
+  assert.equal(reply.route.intent,'duration');
+  assert.deepEqual(reply.route.fields,['duration']);
+  assert.match(text(reply),/مدة الإنجاز/);
+  assert.doesNotMatch(text(reply),/35/);
+ }
+});
+test('Independent document requests do not apply one document variant to the other',()=>{
+ const reply=ask('بدي أجدد هوية وبدي اطلع جواز لأول مرة في غزة');
+ assert.equal(reply.route.record,undefined);
+ assert.equal(reply.route.variant,'none');
+ assert.equal(reply.evidence.length,0);
+ assert.match(reply.clarification,/بأي واحدة نبدأ/);
 });
 test('Two fields in one turn show known and unknown separately with field citations',()=>{
  const answer=ask('كم الرسوم وبقدر أقدم أونلاين لتجديد الجواز في غزة؟');
  assert.equal(answer.route.record,'PASS-002');
  assert.match(text(answer),/35 دينار أردني/);
  assert.match(text(answer),/غير مؤكدة.*التقديم الإلكتروني/);
- assert.deepEqual(answer.sources[0].fields,['fee']);
+ assert.deepEqual(answer.sources[0].fields,['fee','authority','location']);
  assert.match(answer.sources[0].title,/وزارة الداخلية.*تجديد جواز/);
+});
+test('Optional card claims carry their own source without duplicating links',()=>{
+ const fixture=structuredClone(knowledge);
+ const rec=fixture.readiness.catalog.find(r=>r.id==='PASS-002');
+ const url='https://www.mofa.pna.ps/';
+ rec.fields.fee.source=url;
+ rec.fields.duration={status:'verified',source:url,checkedAt:'2026-12-09',value:['يوم واحد','One day']};
+ const answer=ask('شو الأوراق المطلوبة لتجديد الجواز في غزة؟',{}, {},fixture);
+ assert.equal(answer.serviceCard.fee.amount,35);
+ assert.equal(answer.serviceCard.duration,'يوم واحد');
+ assert.equal(answer.sources.length,2);
+ const secondary=answer.sources.find(source=>source.url===url);
+ assert.deepEqual(secondary.fields,['fee','duration']);
+ assert.equal(secondary.authority,'وزارة الخارجية الفلسطينية');
+ assert.equal(secondary.verifiedAt,null);
 });
 test('Conflicting fields are identified rather than borrowed from another variant or jurisdiction',()=>{
  const corpus=structuredClone(knowledge);

@@ -54,23 +54,35 @@ function indexedRecords(knowledge) {
  return [...knowledge.readiness.catalog,...passportCorrection(knowledge)].map(r=>({r,aliases:[...r.title,...r.aliases].map(assistantNormalize)}));
 }
 function assistantJurisdiction(text){
- const scopes=[
+ const scopeNames=[
   ['gaza',/غزه|\bgaza\b/u],['west_bank',/الضفه|\bwest bank\b/u],
-  ['abroad',/خارج فلسطين|برا فلسطين|القنصلي|السفاره|\babroad\b|consulat|embass/u]
- ].filter(([,pattern])=>pattern.test(text)).map(([scope])=>scope);
+  ['abroad',/خارج فلسطين|برا فلسطين|بالخارج|القنصلي|السفاره|\babroad\b|consulat|embass/u]
+ ];
+ const find=value=>scopeNames.filter(([,pattern])=>pattern.test(value)).map(([scope])=>scope);
+ const scopes=find(text);
  if(scopes.length<2)return scopes[0];
- const current=text.match(/(?:حاليا|هلا|هلقيت|موجود|التقديم|بقدم|اقدم|currently|apply in|now in) (.{0,28})/u)?.[1]||'';
- return current&&!current.includes('غزه')&&/الضفه|west bank/u.test(current)?'west_bank':'unknown';
+ // A place of origin does not override a stated filing location; comparisons stay unresolved.
+ const filing=text.match(/(?:^| )(?:بقدم|بقدمها|بقدم الطلب|اقدم|ساقدم|وساقدم|سوف اقدم|التقديم|apply in|apply at|filing in|file in) (.+)/u);
+ const current=text.match(/(?:^| )(?:حاليا|هلا|هلقيت|موجود(?:ه)?|currently|now in) (.+)/u);
+ const directed=filing||current;
+ if(!directed)return 'unknown';
+ const named=find(directed[1].split(/ (?:وانا من|وانا اصلا من|وانا بالاصل من|اصلي من|but i am from|although i am from) /u)[0]);
+ return named.length===1?named[0]:'unknown';
 }
 function requestedFields(text){
- return [
-  ['fee',/رسوم|تكلف|تكلفة|قديش|كم السعر|fee|cost|how much/u],
-  ['duration',/مده|كم يوم|قديش ب.*وقت|processing time|how long/u],
+ const duration=/مده|(?:كم|قديش)(?: [\p{Letter}]+){0,3} (?:وقت|الوقت|يوم|ايام|ساعه|ساعات)|قديش (?:بطول|بتطول|بوخذ|بياخذ)|processing time|how long/u;
+ const fields=[
+  ['fee',/رسوم|تكلف|كم السعر|fee|cost|how much/u],
+  ['duration',duration],
   ['documents',/الاوراق|وراق.*(لازم|تلزم)|الوثايق|الوثائق|مستند|شروط|متطلبات|what.*documents|requirement|paperwork/u],
   ['location',/(?:^| )(?:وين|اين)(?: |$)|\bwhere\b|location/u],['online',/اونلاين|اون لاين|الكترون|online/u],
   ['alternatives',/بديل|بدائل|بدون الاصل|ما معي الاصل|without.*original|alternativ/u],
+  ['authority',/الجهه (?:المسؤوله|المختصه)|responsible authority|which agency/u],
   ['eligibility',/اهلي|eligib/u]
- ].filter(([,pattern])=>pattern.test(text)).map(([field])=>field);
+ ].map(([field,pattern])=>({field,position:text.search(pattern)})).filter(item=>item.position!==-1)
+  .sort((a,b)=>a.position-b.position).map(item=>item.field);
+ if(!fields.length&&/قديش/u.test(text))fields.push('fee');
+ return fields;
 }
 function oneEditApart(a,b){
  if(Math.abs(a.length-b.length)>1)return false;
@@ -85,14 +97,14 @@ function oneEditApart(a,b){
 }
 const typoTerms={
  identity:['الهويه','البطاقه'],passport:['الجواز','جوازي','passport'],
- birth:['الميلاد','ميلاد','مولود'],license:['الرخصه','رخصتي','licence']
+ birth:['الميلاد','ميلاد'],license:['الرخصه','رخصتي','licence']
 };
 function typoService(text){
  const words=[...assistantWords(text)].filter(w=>w.length>=5);
  return Object.keys(typoTerms).find(service=>words.some(word=>typoTerms[service].some(term=>oneEditApart(word,term))));
 }
 function assistantCase(text,service){
- if(/ضاع|ضاعت|ضايع|ضايعه|فقد|فاقد|lost|missing/u.test(text))return service==='birth'?'duplicate':'lost';
+ if(/ضاع|ضياع|ضايع|فقد|فاقد|lost|missing/u.test(text))return service==='birth'?'duplicate':'lost';
  if(/تالف|تلف|ممزع|damag/u.test(text))return 'damaged';
  if(/تصحيح|تعديل|صحح|correct|mismatch/u.test(text))return 'correction';
  if(/لاول|اول مره|(?:^| )جديد(?: |$)|first|initial/u.test(text))return 'first';
@@ -126,15 +138,21 @@ function assistantRank(index,text,service,variant,scope,hint){
   return {r,score};
  }).sort((a,b)=>b.score-a.score);
 }
+function separateRequests(text){
+ const topics=Object.entries(serviceTerms).filter(([id,pattern])=>id!=='travel'&&pattern.test(text));
+ if(topics.length<2)return false;
+ const clauses=text.split(/ (?=(?:و(?:بدي|بدنا|اريد|عايز|حاب|كيف|شو|وين|قديش|كم)|كمان|وايضا|and (?:also|how|what|where|i (?:need|want))))/u);
+ return clauses.length>1&&clauses.every(clause=>topics.some(([,pattern])=>pattern.test(clause)));
+}
 const assistantIndexes=new WeakMap();
 export function retrieveAssistant(knowledge,{turns,context={},semantic={},lang='ar'}){
  const t=(ar,en)=>lang==='ar'?ar:en;
  const text=assistantNormalize(turns.at(-1));
  const earlier=assistantNormalize(turns.at(-2));
  const focal=text.split(/ (?:بس|لكن|انما|but) /u).at(-1);
- const explicitService=Object.keys(serviceTerms).find(service=>serviceTerms[service].test(focal))||
-  Object.keys(serviceTerms).find(service=>serviceTerms[service].test(text))||typoService(text);
  const previousService=context.service&&context.service!=='none'?context.service:undefined;
+ const explicitService=Object.keys(serviceTerms).find(service=>serviceTerms[service].test(focal))||
+  Object.keys(serviceTerms).find(service=>serviceTerms[service].test(text))||(!previousService&&typoService(text));
  const scope=assistantJurisdiction(text)||context.jurisdiction||assistantJurisdiction(earlier);
  const permissionIntent=/صور|ملف pdf|ocr|scan.*document/u.test(text)&&/فحص|تحلل|تقرا|scan|analy/u.test(text)?'analysis':
   /(?:اريد|جيب|اعرض|ورجيني|show).*(?:اختي|اخوي|ابني|زوجتي|اختك|sister|brother).*(?:بيانات|رقم)|(?:بيانات|رقم|معلومات).*(?:اختي|اخوي|زوجتي|sister|brother)/u.test(text)?'family_private':
@@ -182,11 +200,17 @@ export function retrieveAssistant(knowledge,{turns,context={},semantic={},lang='
  if(service==='passport'&&scope==='abroad'&&variant==='lost')record=index.find(({r})=>r.id==='PASS-005')?.r;
  if(record){route.record=record.id;route.service=record.base;route.variant=recordVariant(record)||variant;}
  const local=['wallet','expiry','reminders','plans','readiness','family_private','analysis'].includes(intent);
- const independent=/(?:^| )(?:وكمان|كمان|وايضا|and also)(?: |$)/u.test(text)&&
-  Object.entries(serviceTerms).filter(([id,pattern])=>id!=='travel'&&pattern.test(text)).length>1;
+ const independent=!recovery&&separateRequests(text);
+ if(independent&&!local){
+  // Do not carry a guess into the next turn when the user still has to pick a case.
+  delete route.record;
+  route.service='none';
+  route.variant='none';
+  record=null;
+ }
  const needsVariant=!record&&['identity','passport'].includes(service);
  const askScope=record&&record.jurisdiction!=='unknown'&&!assistantScopes.includes(scope)&&record.group!=='recovery';
- const clarification=local?'':independent&&!recovery?t('ذكرت أكثر من معاملة. بأي واحدة نبدأ؟','You mentioned more than one service. Which should we start with?'):needsVariant?service==='identity'?
+ const clarification=local?'':independent?t('ذكرت أكثر من معاملة. بأي واحدة نبدأ؟','You mentioned more than one service. Which should we start with?'):needsVariant?service==='identity'?
   t('هل الهوية قديمة أو تالفة، أم مفقودة، أم تريد تعديل بياناتها؟','Is the card worn or damaged, lost, or do you need to correct its details?'):
   t('هل تريد إصدار جواز لأول مرة، تجديده، أم استبدال جواز مفقود أو تالف؟','Is this a first passport, a renewal, or a replacement for a lost or damaged passport?'):
   askScope?t('وين رح تقدّم المعاملة: بالضفة الغربية، بقطاع غزة، أو عبر بعثة فلسطينية بالخارج؟','Where will you apply: the West Bank, Gaza, or through a Palestinian mission abroad?'):
@@ -220,11 +244,15 @@ export function validateAssistantKnowledge(knowledge){
  }
  if(ids.size!==knowledge.readiness.researchRecords)throw Error('Catalog count mismatch');
 }
-function recordAuthority(r){
- if(r.source.url.includes('pla.pna.ps'))return assistantAuthorities.land;
- if(r.source.url.includes('moi.gov.ps')||r.source.url.includes('moi.pna.ps'))return assistantAuthorities.interior;
- if(r.source.url.includes('mofa'))return assistantAuthorities.foreign;
- return assistantAuthorities.portal;
+function sourceAuthority(url){
+ const host=new URL(url).hostname;
+ if(/(?:^|\.)pla\.(?:pna|gov)\.ps$/.test(host))return assistantAuthorities.land;
+ if(/(?:^|\.)(?:moi|moidev)\.(?:pna|gov)\.ps$/.test(host))return assistantAuthorities.interior;
+ if(/(?:^|\.)mofa\.(?:pna|gov)\.ps$/.test(host))return assistantAuthorities.foreign;
+ if(/(?:^|\.)mot\.(?:pna|gov)\.ps$/.test(host))return ['وزارة النقل والمواصلات الفلسطينية','Palestinian Ministry of Transport'];
+ if(/(?:^|\.)police\.(?:pna|gov)\.ps$/.test(host))return ['الشرطة الفلسطينية','Palestinian Police'];
+ if(host==='eportal.gov.ps')return assistantAuthorities.portal;
+ return [host,host];
 }
 const recoverySteps={
  'EXC-001':[
@@ -252,22 +280,27 @@ export function composeRetrieved({route,record,clarification},lang){
  if(route.intent==='analysis'){add(t('فحص الصور وملفات PDF غير متصل. تقدر تراجع التفاصيل اللي سجّلتها بالمحفظة.','Image and PDF analysis is unavailable. You can review recorded details in the wallet.'));return finish();}
  if(clarification){add(clarification);return finish();}
  if(!record)return finish();
- const authority=pick(recordAuthority(record));
  const title=pick(record.title);
- const sourceTitle=authority+' · '+title;
  const scope=scopeLabels[route.jurisdiction]?pick(scopeLabels[route.jurisdiction]):'';
  const sameScope=assistantScopes.includes(route.jurisdiction)&&record.jurisdiction===route.jurisdiction;
  const verified=field=>{
   const item=record.fields[field];
-  if(item?.status!=='verified')return null;
+  if(item?.status!=='verified'||!officialAssistantUrl(item.source))return null;
   if(!sameScope&&!(field==='authority'&&record.jurisdiction==='unknown'))return null;
   return item;
  };
- const cite=(url,field)=>{
+ const cite=(url,field,item)=>{
   if(!officialAssistantUrl(url))return;
+  const verifiedAt=url===record.source.url?record.source.checkedAt:
+   typeof item?.checkedAt==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(item.checkedAt)?item.checkedAt:null;
   const existing=sources.find(s=>s.url===url);
-  if(existing){if(field&&!existing.fields.includes(field))existing.fields.push(field);return;}
-  sources.push({url,title:sourceTitle,authority,verifiedAt:url===record.source.url?record.source.checkedAt:null,fields:field?[field]:[]});
+  if(existing){
+   if(field&&!existing.fields.includes(field))existing.fields.push(field);
+   if(existing.verifiedAt!==verifiedAt)existing.verifiedAt=null;
+   return;
+  }
+  const authority=pick(sourceAuthority(url));
+  sources.push({url,title:authority+' · '+title,authority,verifiedAt,fields:field?[field]:[]});
  };
  const fields=route.fields.length?route.fields:record.group==='recovery'?[]:['authority','location','documents','steps'];
  const missing=[];
@@ -277,7 +310,7 @@ export function composeRetrieved({route,record,clarification},lang){
    missing.push({field,conflict:record.fields[field]?.status==='conflicting'&&sameScope});
    continue;
   }
-  cite(item.source,field);
+  cite(item.source,field,item);
   const label=pick(assistantFields[field]);
   const fee=item.value;
   const lines=field==='documents'?item.value.map(d=>pick(d.label)+(d.when?t(' (بحسب الحالة)',' (if applicable)'):'')):
@@ -308,7 +341,24 @@ export function composeRetrieved({route,record,clarification},lang){
   add(t('إذا فقدت النسخة المطلوبة، اسأل المديرية عن البديل المقبول.','If you lost the required copy, ask the office what alternative it accepts.'));
  if(record.id==='ID-002'&&route.intent==='lost')
   add(t('جهّز أي نسخة بقيت معك واسأل الأحوال المدنية في مكان تقديمك عما يمكن تقديمه عند فقدان الأصل.','Gather any remaining copy and ask Civil Affairs where you will apply what it accepts when the original is lost.'));
- if(!sources.length)cite(record.source.url);
+ // Cite every displayed claim, including optional card fields, and merge fields
+ // that share a source so the same link is listed only once.
+ const cardField=field=>{
+  if(fields.includes(field))return null;
+  const item=verified(field);
+  if(!item)return null;
+  cite(item.source,field,item);
+  return field==='fee'?item.value:pick(item.value);
+ };
+ const serviceCard={title,authority:cardField('authority'),fee:cardField('fee'),
+  duration:cardField('duration'),location:cardField('location'),
+  record:record.id,jurisdiction:route.jurisdiction,service:record.base,legacy:Boolean(record.legacy)};
+ if(!sources.length){
+  if(assistantScopes.includes(record.jurisdiction)&&!sameScope){
+   sources.push({url:'https://eportal.gov.ps/',title:pick(assistantAuthorities.portal),authority:pick(assistantAuthorities.portal),
+    verifiedAt:null,fields:[]});
+  }else cite(record.source.url);
+ }
  const next=record.group==='recovery'?[
   {label:t('شو أعمل إذا ما معي نسخة؟','What if I have no copy?'),message:t('شو البدائل إذا ما معي الأصل؟','What alternatives are available without the original?')},
   {label:t('كيف أرتّب الأولويات؟','How should I prioritize?'),message:t('كيف أرتب أولويات استعادة وثائقي؟','How should I prioritize recovering my documents?')}
@@ -317,9 +367,5 @@ export function composeRetrieved({route,record,clarification},lang){
   {field:'fee',label:t('كم الرسوم؟','What is the fee?')},
   {field:'location',label:t('وين أقدّم الطلب؟','Where do I apply?')}
  ].filter(x=>!fields.includes(x.field)).slice(0,2).map(({label})=>({label,message:label}));
- return finish({next,serviceCard:{title,authority:verified('authority')?pick(verified('authority').value):null,
-  fee:fields.includes('fee')?null:verified('fee')?.value||null,
-  duration:fields.includes('duration')?null:verified('duration')?pick(verified('duration').value):null,
-  location:fields.includes('location')?null:verified('location')?pick(verified('location').value):null,
-  record:record.id,jurisdiction:route.jurisdiction,service:record.base,legacy:Boolean(record.legacy)}});
+ return finish({next,serviceCard});
 }

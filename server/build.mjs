@@ -21,7 +21,8 @@ const knowledge=JSON.parse(await readFile('server/knowledge.json','utf8'));
 validateAssistantKnowledge(knowledge);
 const assistant=(await readFile('server/assistant-retrieval.mjs','utf8')).replace(/^export /gm,'');
 const facts=(await readFile('dist/assistant-facts.js','utf8')).replace(/^export /gm,'');
+const grounding=(await readFile('server/assistant-grounding.mjs','utf8')).replace(/^export /gm,'');
 const worker=await readFile('server/worker.mjs','utf8');
 await mkdir('dist/server',{recursive:true});
 await writeFile('dist/server/index.js',
- `const ASSETS=${JSON.stringify(assets)};\nconst KNOWLEDGE=${JSON.stringify(knowledge)};\n`+facts+assistant+worker);
+ `const ASSETS=${JSON.stringify(assets)};\nconst KNOWLEDGE=${JSON.stringify(knowledge)};\n`+facts+assistant+grounding+worker);

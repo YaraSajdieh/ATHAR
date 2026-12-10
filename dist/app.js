@@ -1085,12 +1085,14 @@ function collectPlanAnalysis(route,scope){
  const plans=resolveAssistantPlan(route,scope.plans);
  if(plans.length!==1||!factsEngine)return {plans};
  const plan=plans[0];
- if(plan.research&&readinessEngine){
+ if(plan.research&&!readinessEngine)return {plans,waiting:true};
+ if(plan.research){
   const prepared=enrichedReadiness(plan);
   const applicable=prepared.rows.filter(r=>r.applicability!=='no');
   const today=readinessToday();
   const input={planDays:factsEngine.calendarDays(plan.date,today),rows:applicable.map(r=>({
-   completed:r.complete,verification:r.status==='verify',document:Boolean(r.category),
+   completed:r.complete,verification:r.status==='verify',
+   document:prepared.walletAllowed&&Boolean(r.category)&&r.status!=='physical',
    expiryOffsets:r.document?.expiry?[factsEngine.calendarDays(r.document.expiry,today)]:[]
   }))};
   return {plans,plan,prepared,input,applicable};
@@ -1098,11 +1100,11 @@ function collectPlanAnalysis(route,scope){
  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  const days=date=>factsEngine.calendarDays(date,today);
  const checklist=items(plan).map(item=>{
-  const records=item.category?scope.docs.filter(d=>d.category===item.category&&d.collection===plan.collection):[];
+  const records=plan.compare&&item.category?scope.docs.filter(d=>d.category===item.category&&d.collection===plan.collection):[];
   return {item,records};
  });
  const input={planDays:days(plan.date),rows:checklist.map(({item,records})=>({
-  completed:plan.done.includes(item.id),verification:Boolean(item.url),document:Boolean(item.category),
+  completed:plan.done.includes(item.id),verification:Boolean(item.url),document:plan.compare&&Boolean(item.category),
   expiryOffsets:records.map(d=>days(d.expiry)).slice(0,12)
  }))};
  return {plans,plan,checklist,input,facts:factsEngine.preparationFacts(input)};
@@ -1199,6 +1201,7 @@ function assistantReport(route,requiredCategories=[],result){
  if(intent==='readiness'||intent==='plans'&&route.target){
   const analysis=collectPlanAnalysis(route,scope);
   if(analysis.plan)return planFindings(analysis,result);
+  if(analysis.waiting)return {text:T('افتح الخطة للاطّلاع على نتيجة فحص الجاهزية.','Open the plan to view its readiness results.'),links:[chatLink(planPath(analysis.plans[0]),'افتح الخطة','Open the plan','list')]};
   if(analysis.plans.length>1)return {text:T('وجدت أكثر من خطة مطابقة. حدّد الخطة من فضلك بذكر الوجهة أو الموعد أو اسم المعاملة.','More than one plan matches. Please specify the destination, date, or transaction name.'),links:analysis.plans.slice(0,2).map(p=>{const label=titleOf(p)+(p.date?' · '+fmt(p.date):'');return [planPath(p),label,'list'];})};
   if((route.target||route.record)&&!analysis.plans.length)return {text:T('لم أجد خطة محفوظة مطابقة للطلب. راجع الخطط المحفوظة أو أنشئ خطة لهذه المعاملة.','I found no saved plan matching your request. Review saved plans or start one for this transaction.'),links:[action]};
  }
@@ -1275,7 +1278,7 @@ function chatBlocks(blocks){
   last=block.type;
   if(last==='bullet'||last==='step'){list.push(block.text);continue;}
   html+=last==='heading'?'<h3>'+esc(block.text)+'</h3>':
-   `<p class="${last==='warning'?'assistant-warning':last==='fee'?'assistant-fee':''}">${esc(block.text)}</p>`;
+   `<p class="${last==='warning'?'assistant-warning':last==='fee'?'assistant-fee':last==='answer'?'assistant-direct-answer':''}">${esc(block.text)}</p>`;
  }
  flush();return html;
 }
@@ -1307,15 +1310,16 @@ function chatMessage(m,index,last){
  const report=m.result&&!m.legacy?assistantReport(m.result.route,m.result.requiredCategories,m.result):null;
  const references=m.result?.sources?.filter(s=>validSource(s.url)).map(s=>`<li>${official(s.url,s.title)} ${s.verifiedAt?`<span class="muted small">${T('رُوجع في','Reviewed')} ${fmt(s.verifiedAt)}</span>`:''}</li>`).join('');
  const intent=m.result?.route?.intent;
- const fallback=m.result?.mode==='knowledge'&&m.result.reason!=='local';
+ const fallback=m.result?.mode==='knowledge'?fallbackLabel(m.result.reason):'';
+ const engine=m.result?.mode==='gemini'?T('بمساعدة Gemini','Gemini-assisted'):fallback;
  const actions=report?.links||(intent==='analysis'?[walletAction()]:
   !m.result?.serviceCard&&['fee','duration','requirements','procedure','lost','mismatch'].includes(intent)?[readinessAction(m.result.route.service,m.result.route.record)]:[]);
  const next=last&&!chatting?m.result?.next||[]:[];
  return `<article class="chat-message assistant-response"><img src="/mark.svg" width="30" height="30" alt="" class="assistant-message-avatar">
  <div class="assistant-answer-wrap"><div class="bubble chat-answer" dir="auto">
- ${fallback?`<span class="assistant-mode">${m.result.reason==='unconfigured'?T('دليل أثر · Gemini غير مهيأ','ATHAR guide · Gemini not configured'):T('دليل أثر · Gemini غير متاح مؤقتًا','ATHAR guide · Gemini temporarily unavailable')}</span>`:''}
+ ${engine?`<span class="assistant-mode ${fallback?'is-guide':''}">${esc(engine)}</span>`:''}
  ${m.result?(report?.blocks?'':chatBlocks(m.result.blocks)):`<p class="chat-legacy">${T('رد محفوظ من نسخة سابقة','Saved reply from an earlier version')}</p>${state.walletChat?`<p>${esc(m.text)}</p>`:''}`}
- ${report?`<div class="chat-local assistant-readiness-card">${intent==='readiness'?'<h3>'+T('ملخص جاهزيتك','Readiness summary')+'</h3>':''}<span class="small muted">${report.ai?T('الأولوية رتّبها Gemini · الحقائق محسوبة من بياناتك','Priority selected by Gemini · facts calculated from your records'):T('بيانات محسوبة داخل هذا المتصفح','Calculated from data in this browser')}</span>${report.blocks?chatBlocks(report.blocks):`<p>${esc(report.text)}</p>`}</div>`:''}
+ ${report?`<div class="chat-local assistant-readiness-card">${intent==='readiness'?'<h3>'+T('ملخص جاهزيتك','Readiness summary')+'</h3>':''}${state.walletChat?`<span class="small muted">${report.ai?T('الأولوية رتّبها Gemini · الحقائق محسوبة من بياناتك','Priority selected by Gemini · facts calculated from your records'):T('بيانات محسوبة داخل هذا المتصفح','Calculated from data in this browser')}</span>`:''}${report.blocks?chatBlocks(report.blocks):`<p>${esc(report.text)}</p>`}</div>`:''}
  ${assistantServiceCard(m.result?.serviceCard)}
  ${references?`<details class="chat-references"><summary>${T('المصادر الرسمية','Official sources')}</summary><ul>${references}</ul></details>`:''}
  ${chatActions(actions)}</div>
@@ -1341,7 +1345,24 @@ function appendChat(message){
  if(thread.messages.length>50)thread.messages.splice(0,thread.messages.length-50);
  save();
 }
-let assistantAvailability='unchecked';
+function fallbackLabel(reason){
+ const detail={
+  unconfigured:T('Gemini غير مهيّأ','Gemini not configured'),
+  busy:T('بلغ Gemini حدّ الطلبات','Gemini rate limit reached'),
+  quota:T('بلغ Gemini حدّ الطلبات','Gemini rate limit reached'),
+  timeout:T('انتهت مهلة Gemini','Gemini timed out'),
+  provider_access:T('تعذّر الوصول إلى Gemini','Gemini access unavailable'),
+  API_KEY_INVALID:T('مفتاح Gemini غير صالح','Gemini key is invalid'),
+  API_KEY_EXPIRED:T('انتهت صلاحية مفتاح Gemini','Gemini key expired'),
+  BILLING_DISABLED:T('الفوترة غير مفعّلة في مشروع Gemini','Gemini project billing is disabled'),
+  PROJECT_BILLING_DISABLED:T('الفوترة غير مفعّلة في مشروع Gemini','Gemini project billing is disabled'),
+  SERVICE_DISABLED:T('واجهة Gemini API معطّلة في المشروع','Gemini API is disabled for the project'),
+  model_unavailable:T('نموذج Gemini المحدد غير متاح','Configured Gemini model is unavailable'),
+  unavailable:T('Gemini غير متاح مؤقتًا','Gemini temporarily unavailable')
+ }[reason];
+ return T('دليل أثر','ATHAR guide')+(detail?' · '+detail:'');
+}
+
 function assistant(){
  let thread=assistantThread();
  const record=query.get('record');
@@ -1351,7 +1372,7 @@ function assistant(){
   const linked={record,jurisdiction,plan};
   const same=c=>c.linked?.record===record&&c.linked.jurisdiction===jurisdiction&&c.linked.plan===plan;
   if(!same(thread)){
-   cancelChat();chatError='';chatRequestId=null;
+   cancelChat();chatError='';chatRequestId=null;chatReplaceIndex=null;
    const known=state.conversations.find(same);
    if(known)thread=known;
    else if(!thread.messages.length&&!thread.linked)thread.linked=linked;
@@ -1363,8 +1384,12 @@ function assistant(){
   }
  }
  const history=state.chat.length>0;
- const status=assistantAvailability==='gemini'?T('Gemini استجاب','Gemini responded'):
-  assistantAvailability==='knowledge'?T('وضع دليل أثر','ATHAR guide mode'):T('تُفحص الخدمة عند الإرسال','Service checked when you send');
+ const latest=state.chat.findLast(m=>m.result?.mode&&!m.local)?.result;
+ const status=chatting?T('جارٍ إعداد الرد','Preparing your answer'):
+  chatError?T('الرد غير مكتمل','Reply incomplete'):
+  latest?.mode==='gemini'?T('الرد الأخير بمساعدة Gemini','Last reply assisted by Gemini'):
+  latest?.mode==='knowledge'?T('الرد الأخير من دليل أثر','Last reply from the ATHAR guide'):
+  T('تُفحص الخدمة عند الإرسال','Service checked when you send');
  return `<section class="panel chat assistant-chat" aria-labelledby="assistant-title">
  <header class="chat-header"><div class="row assistant-brand"><img class="chat-avatar" src="/mark.svg" width="43" height="43" alt="">
  <div><h1 id="assistant-title">${T('اسأل أثر','Ask ATHAR')}</h1><p class="muted small">${T('مساعدك الذكي للوثائق والمعاملات الحكومية','Your assistant for documents and civic services')}</p></div></div>
@@ -1397,7 +1422,7 @@ function assistant(){
  <span class="muted small assistant-keyboard">${T('Enter للإرسال · Shift+Enter لسطر جديد','Enter to send · Shift+Enter for a new line')}</span>
  </div><p class="error" id="chat-error" role="alert"></p></div></section>`;
 }
-let chatError='', chatRequest, chatRequestId, chatRetryAt=0;
+let chatError='', chatRequest, chatRequestId, chatReplaceIndex=null, chatRetryAt=0;
 const factsReady=import('/assistant-facts.js').then(module=>{
  factsEngine=module;
  if(page==='/assistant'&&!chatting)updateChat();
@@ -1437,6 +1462,7 @@ function chatCoolingDown(){
 }
 async function requestChat(replaceIndex=null){
  if(chatting||chatCoolingDown())return;
+ chatReplaceIndex=replaceIndex;
  const turns=state.chat.filter(m=>m.role==='user').slice(-3).map(m=>m.text.slice(0,900));
  if(!turns.length)return;
  const messages=replaceIndex===null?state.chat:state.chat.slice(0,replaceIndex);
@@ -1473,7 +1499,7 @@ async function requestChat(replaceIndex=null){
   if(!result.route||!Array.isArray(result.blocks))throw new Error('unavailable');
   if(generation!==chatGeneration)return;
   if(result.route.record===requestedRecord&&result.route.jurisdiction===linked?.jurisdiction&&linked?.plan)result.route.readinessPlan=linked.plan;
-  if(state.walletChat&&state.walletChatAI&&result.route.intent==='readiness'){
+  if(result.mode==='gemini'&&state.walletChat&&state.walletChatAI&&result.route.intent==='readiness'){
    await factsReady;
    const snapshot=state.walletChat&&state.walletChatAI&&generation===chatGeneration?collectPlanAnalysis(result.route,assistantScope()).input:null;
    const fingerprint=snapshot?JSON.stringify(snapshot):null;
@@ -1492,7 +1518,8 @@ async function requestChat(replaceIndex=null){
    }
   }
   if(generation!==chatGeneration)return;
-  assistantAvailability=result.mode==='gemini'?'gemini':'knowledge';
+  chatRequestId=null;
+  chatReplaceIndex=null;
   if(replaceIndex===null)appendChat({role:'assistant',result});
   else {state.chat[replaceIndex]={role:'assistant',result};save();}
  }catch(error){
@@ -1512,6 +1539,7 @@ function sendMessage(raw){
  const value=raw.trim();
  if(!value||chatting||chatCoolingDown())return;
  chatRequestId=crypto.randomUUID();
+ chatReplaceIndex=null;
  const input=document.querySelector('[name=message]');if(input)input.value='';
  appendChat({role:'user',text:value});requestChat();
 }
@@ -1615,7 +1643,7 @@ function commitDocument(){
  notify(T('تم حفظ الوثيقة.','Document saved.'));
 }
 function clearDemo(reset){
- cancelChat();chatError='';state=seed();
+ cancelChat();chatError='';chatRequestId=null;chatReplaceIndex=null;state=seed();
  if(!reset){state.docs=[];state.plans=[];state.collections=[];state.activity=[];}
  draft=null;reviewDocument=null;reviewAttachment=null;collection='personal';docFilter='all';docSearch='';docValidity='all';save();closeModal();navigate('/dashboard');
  notify(reset?T('تمت استعادة بيانات العرض.','Demo data restored.'):T('تم حذف بيانات العرض.','Demo data deleted.'));
@@ -1692,7 +1720,7 @@ const actions={
  prompt:id=>{const suggestion=prompts[Number(id)];if(suggestion)sendMessage(T(suggestion[0],suggestion[1]));},
  'suggest-followup':sendMessage,
  'new-chat':()=>{
-  cancelChat();chatError='';chatRequestId=null;
+  cancelChat();chatError='';chatRequestId=null;chatReplaceIndex=null;
   const thread=assistantThread();
   if(thread.messages.length||thread.linked){
    const created={id:uid(),title:'',messages:[]};
@@ -1702,7 +1730,7 @@ const actions={
  },
  'open-chat':id=>{
   if(!state.conversations.some(c=>c.id===id))return;
-  cancelChat();chatError='';chatRequestId=null;state.activeConversation=id;assistantThread();
+  cancelChat();chatError='';chatRequestId=null;chatReplaceIndex=null;state.activeConversation=id;assistantThread();
   history.replaceState(history.state,'','/assistant');query=new URLSearchParams();save();updateChat(true,true);
  },
  'rename-chat':()=>{
@@ -1712,13 +1740,13 @@ const actions={
  },
  'clear-chat':()=>confirmAction(T('حذف المحادثة؟','Delete this conversation?'),T('سيُحذف هذا السجل من المتصفح.','This conversation will be removed from this browser.'),'delete-chat'),
  'delete-chat':()=>{
-  cancelChat();chatError='';state.conversations=state.conversations.filter(c=>c.id!==state.activeConversation);
+  cancelChat();chatError='';chatRequestId=null;chatReplaceIndex=null;state.conversations=state.conversations.filter(c=>c.id!==state.activeConversation);
   state.activeConversation=state.conversations[0]?.id;state.chat=[];assistantThread();
   history.replaceState(history.state,'','/assistant');query=new URLSearchParams();closeModal();save();updateChat(true,true);
  },
  'clear-history':()=>confirmAction(T('مسح سجل المحادثات؟','Clear conversation history?'),T('ستُحذف جميع المحادثات من هذا المتصفح.','All conversations will be removed from this browser.'),'delete-history'),
  'delete-history':()=>{
-  cancelChat();chatError='';state.conversations=[];state.activeConversation=null;state.chat=[];
+  cancelChat();chatError='';chatRequestId=null;chatReplaceIndex=null;state.conversations=[];state.activeConversation=null;state.chat=[];
   assistantThread();history.replaceState(history.state,'','/assistant');query=new URLSearchParams();closeModal();save();updateChat(true,true);
  },
  'copy-reply':async id=>{
@@ -1743,10 +1771,11 @@ const actions={
   chatRequestId=crypto.randomUUID();requestChat(index);
  },
  'cancel-chat':()=>{cancelChat();chatError=T('تم إيقاف الرد.','Response stopped.');updateChat();},
- 'retry-chat':requestChat,
+ 'retry-chat':()=>requestChat(chatReplaceIndex),
  'chat-report':intent=>{
   if(!Object.hasOwn(reportActions,intent))return;
-  chatError='';
+  if(chatting)return;
+  chatError='';chatRequestId=null;chatReplaceIndex=null;
   appendChat({role:'assistant',local:true,result:{route:{intent},blocks:[],sources:[],requiredCategories:[]}});
   updateChat(true);
  },
@@ -1831,14 +1860,14 @@ document.addEventListener('change',event=>{
  if(type==='family'){state.family=el.checked;save();render();}
  if(type==='chat-ai-consent'){
   state.walletChatAI=state.walletChat&&el.checked;
-  if(!state.walletChatAI){aiPriorities=new WeakMap();if(chatting)cancelChat();}
+  if(!state.walletChatAI){aiPriorities=new WeakMap();if(chatting)actions['cancel-chat']();}
   save();updateChat();
   const current=document.querySelector('[data-select=chat-ai-consent]');
   if(current){current.closest('details').open=true;current.focus({preventScroll:true});}
  }
  if(type==='chat-consent'){
   state.walletChat=el.checked;
-  if(!el.checked){state.walletChatAI=false;aiPriorities=new WeakMap();if(chatting)cancelChat();}
+  if(!el.checked){state.walletChatAI=false;aiPriorities=new WeakMap();if(chatting)actions['cancel-chat']();}
   save();
   if(page==='/assistant'){
    updateChat();

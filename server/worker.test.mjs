@@ -201,6 +201,44 @@ test('Configured primary unavailable and malformed fallback response degrade saf
  assert.match(result.blocks[0].text,/35/);
  assert.equal(urls.length,3);
 });
+test('Gemini composes a conversational lead from the final cited value',async t=>{
+ model(t,{intent:'fee',service:'passport',variant:'renew',
+  answer:'بحسب المرجع، رسوم المعاملة هي {fee}.',opening:'',sections:['fee']});
+ const data=await (await call(['كم رسوم تجديد الجواز في غزة؟'],fixtureKey,{
+  body:{},ip:'grounded-lead'
+ })).json();
+ assert.equal(data.mode,'gemini');
+ assert.equal(data.composition,'grounded_ai');
+ assert.deepEqual(data.blocks[0],{
+  type:'answer',text:'بحسب المرجع، رسوم المعاملة هي 35 دينار أردني.',fields:['fee']
+ });
+ assert.ok(data.sources[0].fields.includes('fee'));
+});
+
+test('Reject unverified or mislabeled claim wording from the model',async t=>{
+ for(const answer of ['رسوم المعاملة هي {duration}.','مدة المعاملة هي {fee}.','الرسوم هي {fee} حسب قانون جديد.']){
+  model(t,{intent:'fee',service:'passport',variant:'renew',answer,sections:['fee']});
+  const parsed=await (await call(['كم رسوم تجديد الجواز في غزة؟'])).json();
+  assert.equal(parsed.composition,'evidence_blocks',answer);
+  assert.equal(parsed.blocks[0].type,'fee');
+  t.mock.restoreAll();
+ }
+});
+
+test('Return safe provider diagnostic in a useful billing-failure fallback',async t=>{
+ t.mock.method(globalThis,'fetch',async()=>Response.json({error:{
+  message:'Example private upstream payload',
+  status:'FAILED_PRECONDITION',
+  details:[{reason:'BILLING_DISABLED'}]
+ }},{status:400}));
+ const data=await (await call(['كم رسوم تجديد الجواز في غزة؟'])).json();
+ assert.equal(data.mode,'knowledge');
+ assert.equal(data.reason,'BILLING_DISABLED');
+ assert.equal(data.providerStatus,400);
+ assert.match(data.blocks[0].text,/35/);
+ assert.doesNotMatch(JSON.stringify(data),/Example private upstream payload/);
+});
+
 test('Primary quota switches once to verified Flash Lite fallback and respects cooldowns',async t=>{
  const requests=[];
  t.mock.method(globalThis,'fetch',async (url,init)=>{
