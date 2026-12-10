@@ -10,7 +10,11 @@ const port=Number(process.env.PORT||3000);
 const configuredOrigin=process.env.PUBLIC_ORIGIN||
  (process.env.REPLIT_DEV_DOMAIN?'https://'+process.env.REPLIT_DEV_DOMAIN:'');
 const publicOrigin=configuredOrigin?new URL(configuredOrigin).origin:null;
-const runtime={GEMINI_API_KEY:process.env.GEMINI_API_KEY};
+const runtime={
+ GEMINI_API_KEY:process.env.GEMINI_API_KEY,
+ GEMINI_MODEL:process.env.GEMINI_MODEL,
+ GEMINI_FALLBACK_MODEL:process.env.GEMINI_FALLBACK_MODEL
+};
 
 createServer(async (request,response)=>{
  try {

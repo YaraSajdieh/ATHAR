@@ -536,3 +536,118 @@ dialog.document-detail {
 @media (max-width: 640px) {
  .readiness-item { flex-direction: column; align-items: flex-start; }
 }
+
+/* Ask ATHAR workspace */
+.assistant-chat {
+ --assistant-surface: #f4f8f6;
+ height: min(850px, calc(100dvh - 105px));
+ min-height: min(660px, 80dvh);
+ border-radius: 20px;
+ overflow: clip;
+ container-type: inline-size;
+}
+.assistant-chat .chat-header {
+ gap: 12px;
+ padding: 14px clamp(13px, 3vw, 26px);
+ background: var(--white);
+}
+.assistant-brand { min-width: 0; }
+.assistant-brand h1 { font-size: clamp(1.2rem, 2.4vw, 1.6rem); }
+.assistant-controls { display: flex; flex-wrap: wrap; justify-content: end; align-items: center; gap: 8px; }
+.assistant-status, .assistant-mode {
+ display: inline-flex; align-items: center; gap: 6px;
+ color: var(--darkteal); background: var(--mint); border-radius: 30px;
+ padding: 3px 10px; font-size: .76rem; font-weight: 600;
+}
+.assistant-status::before { content: ''; width: 6px; height: 6px; border: 1px solid currentColor; border-radius: 50%; }
+.assistant-menu .assistant-menu-panel {
+ width: min(285px, 78vw); max-height: min(440px, 60dvh); overflow: auto; z-index: 4;
+ padding: 12px; gap: 4px; box-shadow: 0 10px 34px #17364d21;
+}
+.assistant-menu-panel .assistant-history-link {
+ min-width: 0; overflow-wrap: anywhere; color: var(--navy);
+}
+.assistant-history-link[aria-pressed=true] { background: var(--mint); }
+.assistant-chat .chat-log { scrollbar-gutter: stable; background: var(--assistant-surface); padding-block: 19px; }
+.assistant-chat .assistant-welcome { max-width: 570px; gap: 11px; padding-block: 18px; }
+.assistant-welcome-mark { box-shadow: 0 7px 20px #164d4327; border-radius: 17px; }
+.assistant-welcome h2 { font-size: clamp(1.45rem, 3.5vw, 2.45rem); letter-spacing: -.025em; }
+.assistant-welcome > p { max-width: 410px; }
+.assistant-chat .assistant-suggestions { margin-block-start: 9px; gap: 9px; }
+.assistant-suggestions .btn {
+ min-height: 51px; padding: 9px 12px; background: var(--white);
+ white-space: normal; line-height: 1.35; box-shadow: var(--shadow);
+}
+.assistant-suggestions .btn:hover { border-color: var(--teal); background: #f3fbf8; }
+.assistant-suggestions .icon { color: var(--teal); }
+.assistant-response { gap: 9px; align-items: start; }
+.assistant-message-avatar { border-radius: 9px; margin-block-start: 4px; flex: none; }
+.assistant-answer-wrap { max-width: min(690px, calc(100% - 39px)); min-width: 0; }
+.assistant-chat .assistant-answer-wrap .chat-answer { max-width: 100%; overflow-wrap: anywhere; background: var(--white); }
+.assistant-chat .chat-message.is-user .bubble { background: var(--darkteal); color: var(--white); border-color: transparent; }
+.assistant-mode { margin-block-end: 5px; }
+.assistant-message-tools, .assistant-followups {
+ display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; margin-block-start: 5px;
+}
+.assistant-message-tools .btn { min-height: 39px; padding-inline: 7px; color: var(--muted); font-size: .8rem; }
+.assistant-message-tools .btn[aria-pressed=true] { background: var(--mint); color: var(--darkteal); }
+.assistant-followups .btn { font-size: .87rem; }
+.chat-answer .assistant-warning, .chat-answer .assistant-fee {
+ padding: 8px 11px; border-radius: 9px; margin-block: 8px;
+ background: #fff2e4; color: #784c1b;
+}
+.chat-answer .assistant-fee { background: var(--mint); color: var(--darkteal); font-weight: 700; }
+.chat-answer ol { margin-block: 5px; padding-inline-start: 25px; }
+.assistant-service-card {
+ margin-block: 10px 4px; display: flex; gap: 9px; padding: 10px;
+ background: #f2f8f5; border: 1px solid #dae9e2; border-radius: 12px;
+}
+.assistant-service-card .tile { width: 33px; height: 33px; }
+.assistant-service-card dl { margin-block: 4px 9px; font-size: .85rem; }
+.assistant-service-card dl > div { display: flex; flex-wrap: wrap; gap: 2px 8px; }
+.assistant-service-card dt { color: var(--muted); }
+.assistant-service-card dd { margin: 0; }
+.assistant-service-card .btn { min-height: 36px; }
+.chat-references summary { font-weight: 650; color: var(--navy); cursor: pointer; }
+.chat-references li + li { margin-block-start: 6px; }
+.chat-references li span { display: block; }
+.assistant-chat .chat-composer { background: var(--white); }
+.assistant-chat .chat-composer form {
+ background: #fbfdfc; border: 1px solid #d9e7e0; border-radius: 13px;
+ padding: 5px; align-items: end;
+}
+.assistant-chat .chat-composer form:focus-within { border-color: var(--teal); }
+.assistant-chat textarea { border: 0; background: transparent; }
+.assistant-chat textarea:focus-visible { outline-offset: -1px; }
+.assistant-keyboard { margin-inline-start: auto; }
+.assistant-pulse {
+ display: inline-block; border-radius: 50%; width: 8px; height: 8px; margin-inline-end: 8px;
+ background: var(--teal); animation: assistant-pulse 1.35s ease-in-out infinite alternate;
+}
+@keyframes assistant-pulse { to { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .assistant-pulse { animation: none; } }
+@container (max-width: 590px) {
+ .assistant-chat .chat-header { align-items: start; }
+ .assistant-brand .chat-avatar { width: 34px; height: 34px; }
+ .assistant-brand .muted, .assistant-keyboard { display: none; }
+ .assistant-controls > .btn { min-height: 42px; padding-inline: 8px; }
+ .assistant-status { order: 1; font-size: .7rem; }
+}
+@container (max-width: 365px) {
+ .assistant-chat .chat-header { flex-wrap: wrap; }
+ .assistant-brand, .assistant-controls { width: 100%; }
+ .assistant-controls { justify-content: start; }
+}
+@media (max-width: 520px) {
+ .assistant-chat { height: max(365px, calc(100dvh - 90px)); min-height: 0; border-radius: 14px; }
+ .assistant-chat .chat-log { min-height: 0; padding-block: 11px; }
+ .assistant-chat .assistant-welcome { justify-content: start; }
+ .assistant-welcome-mark { width: 45px; height: 45px; }
+ .assistant-chat .assistant-suggestions { grid-template-columns: repeat(2, minmax(0,1fr)); }
+ .assistant-suggestions .btn { padding-inline: 8px; font-size: .81rem; }
+ .assistant-message-tools .btn { min-height: 42px; }
+}
+.assistant-readiness-card {
+ background: #f2f8f5; padding: 9px 12px; border: 1px solid #dae9e2;
+ border-radius: 11px; margin-block: 7px 3px;
+}

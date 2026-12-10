@@ -104,7 +104,7 @@ function seed(){
 let state;
 try { state=JSON.parse(localStorage.getItem(key)) || seed(); } catch { state=seed(); }
 if(state.walletChatPolicy!==2){state.walletChat=false;state.walletChatPolicy=2;}
-const save = () => { try {localStorage.setItem(key,JSON.stringify(state));return true;} catch {notify(T('مساحة التخزين غير متاحة.','Browser storage is unavailable.'));return false;} };
+const save = () => { try {localStorage.setItem(key,JSON.stringify(state.conversations?{...state,chat:[]}:state));return true;} catch {notify(T('مساحة التخزين غير متاحة.','Browser storage is unavailable.'));return false;} };
 if(!localStorage.getItem(key)) save();
 const app=document.querySelector('#app'), dialog=document.querySelector('#dialog'), toast=document.querySelector('#toast');
 let page='/', query=new URLSearchParams(), timer, docView='grid', docFilter='all', docSearch='', docSort='new', docValidity='all', walletFiltersOpen=false, collection='personal', serviceSearch='',serviceFilter='all', draft=null, chatting=false, chatGeneration=0;
@@ -959,7 +959,7 @@ function readiness(){
    T('تعذّر تحميل تفاصيل الخدمة.','Service details are unavailable.'):
    T('جارٍ تحميل تفاصيل الخدمة…','Loading service details…'),'','list');
   if(active&&!query.has('edit'))return header+stepper(3)+recordResults(active,!!preview);
-  return header+stepper(2)+recordForm(research,active);
+  return header+stepper(2)+recordForm(research,active||{jurisdiction:['gaza','west_bank','abroad'].includes(query.get('jurisdiction'))?query.get('jurisdiction'):''});
  }
  if((saved||preview)&&!query.has('edit')){
   return head(title,description,link(choose,T('الخدمات والخطط','Services and plans'),'list','secondary'))+stepper(3)+checklist(saved||preview,!!preview);
@@ -1028,10 +1028,12 @@ function notifications(){
  +`<p class="banner">${T('تظهر التذكيرات عند فتح أثَر. إشعارات الدفع غير مفعّلة في النسخة التجريبية.','Reminders appear when you open ATHAR. Push notifications are disabled in the demo.')}</p><div class="panel">${list.length?list.map(n=>`<div class="list-row">${tile(n.icon,state.read.includes(n.id)?'':'orange')}<div class="grow"><strong>${esc(n.title)}</strong><span class="muted small">${esc(n.text)}</span></div>${state.read.includes(n.id)?badge(T('مقروء','Read'),'gray'):badge(T('جديد','New'),'orange')}${btn('open-notice',T('فتح','Open'),'','secondary',n.id)}${state.read.includes(n.id)?'':iconBtn('read-notice',T('علّم كمقروء','Mark as read'),'check',n.id)}</div>`).join(''):empty(T('ما في تذكيرات حاليًا.','No reminders right now.'),'','bell')}</div>`;
 }
 const prompts=[
- ['فقدت إحدى وثائقي','I lost one of my documents'],
- ['ما الوثائق المطلوبة لمعاملتي؟','What documents does my transaction require?'],
- ['افحص جاهزية وثائقي','Check my document readiness'],
- ['لدي اختلاف في بيانات وثيقتين','Two of my documents have conflicting information']
+ ['فقدت هويتي','I lost my identity card','id'],
+ ['أريد تجديد جواز سفري','I want to renew my passport','globe'],
+ ['ما الوثائق الناقصة لدي؟','Which documents am I missing?','folder'],
+ ['أريد استعادة وثائقي المفقودة','I lost all my documents','shield'],
+ ['ساعدني في تجهيز معاملتي','Help me prepare for a transaction','list'],
+ ['تحقق من جاهزيتي','Check my readiness','check']
 ];
 const reportActions={
  expiry:['الوثائق القريبة من الانتهاء','Expiring documents','clock'],
@@ -1261,52 +1263,139 @@ function chatActions(links){
  return links?.length?`<div class="actions chat-links">${links.slice(0,2).map(([href,title,icon])=>link(href,title,icon,'secondary')).join('')}</div>`:'';
 }
 function chatBlocks(blocks){
- let html='',bullets=[];
- const flush=()=>{if(bullets.length){html+='<ul>'+bullets.map(text=>'<li>'+esc(text)+'</li>').join('')+'</ul>';bullets=[];}};
+ let html='',list=[],last='';
+ const flush=()=>{
+  if(!list.length)return;
+  const tag=last==='step'?'ol':'ul';
+  html+='<'+tag+'>'+list.map(text=>'<li>'+esc(text)+'</li>').join('')+'</'+tag+'>';
+  list=[];
+ };
  for(const block of blocks||[]){
-  if(block.type==='bullet'){bullets.push(block.text);continue;}
-  flush();
-  html+=block.type==='heading'?'<h3>'+esc(block.text)+'</h3>':'<p>'+esc(block.text)+'</p>';
+  if(block.type!==last)flush();
+  last=block.type;
+  if(last==='bullet'||last==='step'){list.push(block.text);continue;}
+  html+=last==='heading'?'<h3>'+esc(block.text)+'</h3>':
+   `<p class="${last==='warning'?'assistant-warning':last==='fee'?'assistant-fee':''}">${esc(block.text)}</p>`;
  }
  flush();return html;
 }
-function chatMessage(m){
+const validSource=url=>{
+ try{
+  const parsed=new URL(url);
+  return parsed.protocol==='https:'&&!parsed.username&&!parsed.password&&
+   (parsed.hostname.endsWith('.gov.ps')||parsed.hostname.endsWith('.pna.ps'));
+ }catch{return false;}
+};
+function assistantServiceLink(card){
+ if(card.legacy)return servicePath(card.service);
+ const scope=['gaza','west_bank','abroad'].includes(card.jurisdiction)?'&jurisdiction='+card.jurisdiction:'';
+ return '/readiness?record='+encodeURIComponent(card.record)+scope;
+}
+function assistantServiceCard(card){
+ if(!card||!/^[A-Z]+-\d{3}$/.test(card.record))return '';
+ const values=[
+  [T('الجهة المختصة','Authority'),card.authority],
+  [T('الرسوم','Fee'),card.fee&&String(card.fee.amount)+' '+(card.fee.currency==='JOD'?T('دينار أردني','JOD'):card.fee.currency)],
+  [T('المدة','Processing time'),card.duration],[T('مكان التقديم','Where to apply'),card.location]
+ ].filter(([,value])=>value);
+ return `<div class="assistant-service-card">${tile('list')}<div class="grow"><h3>${esc(card.title)}</h3>
+ ${values.length?`<dl>${values.map(([label,value])=>`<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`:''}
+ ${link(assistantServiceLink(card),T('جهّز معاملتك','Prepare this transaction'),'list','secondary')}</div></div>`;
+}
+function chatMessage(m,index,last){
  if(m.role==='user')return `<article class="chat-message is-user"><div class="bubble" dir="auto">${esc(m.text)}</div></article>`;
  const report=m.result&&!m.legacy?assistantReport(m.result.route,m.result.requiredCategories,m.result):null;
- const references=m.result?.sources?.map(s=>`<li>${official(s.url,s.title)} <span class="muted small">· ${T('رُوجع في','Reviewed')} ${fmt(s.verifiedAt)}</span></li>`).join('');
+ const references=m.result?.sources?.filter(s=>validSource(s.url)).map(s=>`<li>${official(s.url,s.title)} ${s.verifiedAt?`<span class="muted small">${T('رُوجع في','Reviewed')} ${fmt(s.verifiedAt)}</span>`:''}</li>`).join('');
  const intent=m.result?.route?.intent;
+ const fallback=m.result?.mode==='knowledge'&&m.result.reason!=='local';
  const actions=report?.links||(intent==='analysis'?[walletAction()]:
-  ['fee','duration','requirements','procedure','lost','mismatch'].includes(intent)?[readinessAction(m.result.route.service)]:[]);
- return `<article class="chat-message"><div class="bubble chat-answer" dir="auto">
- ${m.result?(report?.blocks?'':chatBlocks(m.result.blocks)):`<p class="chat-legacy">${T('رد محفوظ من النسخة التجريبية السابقة','Saved reply from the previous demo')}</p>${state.walletChat?`<p>${esc(m.text)}</p>`:''}`}
- ${report?`<div class="chat-local"><span class="small muted">${report.ai?T('الأولوية رتّبها Gemini · الحقائق محسوبة من بياناتك','Priority selected by Gemini · facts calculated from your records'):T('بيانات محسوبة داخل هذا المتصفح','Calculated from data in this browser')}</span>${report.blocks?chatBlocks(report.blocks):`<p>${esc(report.text)}</p>`}</div>`:''}
- ${references?`<div class="chat-references"><h3>${T('المصادر الرسمية','Official references')}</h3><ul>${references}</ul></div>`:''}
- ${chatActions(actions)}</div></article>`;
+  !m.result?.serviceCard&&['fee','duration','requirements','procedure','lost','mismatch'].includes(intent)?[readinessAction(m.result.route.service,m.result.route.record)]:[]);
+ const next=last&&!chatting?m.result?.next||[]:[];
+ return `<article class="chat-message assistant-response"><img src="/mark.svg" width="30" height="30" alt="" class="assistant-message-avatar">
+ <div class="assistant-answer-wrap"><div class="bubble chat-answer" dir="auto">
+ ${fallback?`<span class="assistant-mode">${m.result.reason==='unconfigured'?T('دليل أثر · Gemini غير مهيأ','ATHAR guide · Gemini not configured'):T('دليل أثر · Gemini غير متاح مؤقتًا','ATHAR guide · Gemini temporarily unavailable')}</span>`:''}
+ ${m.result?(report?.blocks?'':chatBlocks(m.result.blocks)):`<p class="chat-legacy">${T('رد محفوظ من نسخة سابقة','Saved reply from an earlier version')}</p>${state.walletChat?`<p>${esc(m.text)}</p>`:''}`}
+ ${report?`<div class="chat-local assistant-readiness-card">${intent==='readiness'?'<h3>'+T('ملخص جاهزيتك','Readiness summary')+'</h3>':''}<span class="small muted">${report.ai?T('الأولوية رتّبها Gemini · الحقائق محسوبة من بياناتك','Priority selected by Gemini · facts calculated from your records'):T('بيانات محسوبة داخل هذا المتصفح','Calculated from data in this browser')}</span>${report.blocks?chatBlocks(report.blocks):`<p>${esc(report.text)}</p>`}</div>`:''}
+ ${assistantServiceCard(m.result?.serviceCard)}
+ ${references?`<details class="chat-references"><summary>${T('المصادر الرسمية','Official sources')}</summary><ul>${references}</ul></details>`:''}
+ ${chatActions(actions)}</div>
+ <div class="assistant-message-tools" aria-label="${T('أدوات الرد','Reply tools')}">
+ ${btn('copy-reply',T('نسخ','Copy'),'','ghost',index)}
+ ${last&&m.result&&!m.local&&!chatting?btn('regenerate',T('أعد صياغة الرد','Regenerate'),'','ghost',index):''}
+ ${m.result?['yes','no'].map(value=>`<button class="btn ghost" type="button" data-act="rate-reply" data-value="${index}:${value}" aria-pressed="${m.useful===value}">${value==='yes'?T('مفيد','Useful'):T('غير مفيد','Not useful')}</button>`).join(''):''}
+ </div>${next.length?`<div class="assistant-followups">${next.slice(0,2).map(p=>btn('suggest-followup',p.label,'','secondary',p.message)).join('')}</div>`:''}</div></article>`;
 }
+function assistantThread(){
+ if(!Array.isArray(state.conversations))state.conversations=[];
+ let thread=state.conversations.find(c=>c.id===state.activeConversation);
+ if(!thread){
+  thread={id:uid(),title:'',messages:Array.isArray(state.chat)?state.chat:[]};
+  state.conversations.unshift(thread);state.activeConversation=thread.id;
+ }
+ state.chat=thread.messages;
+ return thread;
+}
+function appendChat(message){
+ const thread=assistantThread();
+ thread.messages.push(message);
+ if(thread.messages.length>50)thread.messages.splice(0,thread.messages.length-50);
+ save();
+}
+let assistantAvailability='unchecked';
 function assistant(){
+ let thread=assistantThread();
+ const record=query.get('record');
+ const jurisdiction=query.get('jurisdiction');
+ const plan=query.get('plan');
+ if(record&&/^[A-Z]+-\d{3}$/.test(record)){
+  const linked={record,jurisdiction,plan};
+  const same=c=>c.linked?.record===record&&c.linked.jurisdiction===jurisdiction&&c.linked.plan===plan;
+  if(!same(thread)){
+   cancelChat();chatError='';chatRequestId=null;
+   const known=state.conversations.find(same);
+   if(known)thread=known;
+   else if(!thread.messages.length&&!thread.linked)thread.linked=linked;
+   else {
+    thread={id:uid(),title:'',messages:[],linked};
+    state.conversations.unshift(thread);
+   }
+   state.activeConversation=thread.id;state.chat=thread.messages;save();
+  }
+ }
  const history=state.chat.length>0;
+ const status=assistantAvailability==='gemini'?T('Gemini استجاب','Gemini responded'):
+  assistantAvailability==='knowledge'?T('وضع دليل أثر','ATHAR guide mode'):T('تُفحص الخدمة عند الإرسال','Service checked when you send');
  return `<section class="panel chat assistant-chat" aria-labelledby="assistant-title">
- <header class="chat-header"><div class="row"><img class="chat-avatar" src="/mark.svg" width="40" height="40" alt="">
- <div><h1 id="assistant-title">${T('اسأل أثر','Ask ATHAR')}</h1><p class="muted small">${T('مساعدك الذكي للوثائق والمعاملات','Your assistant for documents and civic services')}</p></div></div>
+ <header class="chat-header"><div class="row assistant-brand"><img class="chat-avatar" src="/mark.svg" width="43" height="43" alt="">
+ <div><h1 id="assistant-title">${T('اسأل أثر','Ask ATHAR')}</h1><p class="muted small">${T('مساعدك الذكي للوثائق والمعاملات الحكومية','Your assistant for documents and civic services')}</p></div></div>
+ <div class="assistant-controls"><span class="assistant-status" role="status">${esc(status)}</span>
+ ${btn('new-chat',T('محادثة جديدة','New conversation'),'plus','secondary')}
  <details class="assistant-menu"><summary aria-label="${T('خيارات المحادثة','Conversation options')}">${I('settings')}</summary><div class="assistant-menu-panel">
+ <strong>${T('سجلّ المحادثات','Conversation history')}</strong>
+ ${state.conversations.map(c=>`<button type="button" class="btn ghost assistant-history-link" aria-pressed="${c===thread}" data-act="open-chat" data-value="${esc(c.id)}">${esc(c.title||c.messages.find(m=>m.role==='user')?.text.slice(0,44)||T('محادثة جديدة','New conversation'))}</button>`).join('')}
+ ${btn('rename-chat',T('تغيير الاسم','Rename conversation'),'edit','ghost')}
+ ${history||state.conversations.length>1?btn('clear-chat',T('حذف المحادثة','Delete conversation'),'trash','ghost'):''}
+ ${btn('clear-history',T('مسح السجل','Clear history'),'trash','ghost')}
+ <p class="small muted">${T('السجل والتقييم محفوظان في هذا المتصفح.','History and feedback are saved in this browser.')}</p>
  ${Object.entries(reportActions).map(([id,[ar,en,icon]])=>btn('chat-report',T(ar,en),icon,'ghost',id)).join('')}
- ${history?btn('clear-chat',T('مسح المحادثة','Clear chat'),'trash','ghost'):''}</div></details></header>
+ </div></details></div></header>
  <div class="chat-log" id="chat-log" role="log" aria-live="polite" tabindex="0" aria-label="${T('سجل المحادثة','Conversation history')}">
- ${history?state.chat.map(chatMessage).join(''):`<div class="assistant-welcome"><img src="/mark.svg" width="52" height="52" alt="">
- <h2>${T('مرحبًا، أنا أثر، مساعدك الذكي للوثائق والمعاملات. كيف يمكنني مساعدتك اليوم؟','Hi, I’m ATHAR, your assistant for documents and civic services. How can I help?')}</h2>
- <div class="assistant-suggestions">${prompts.map((p,i)=>btn('prompt',T(...p),['file','list','check','alert'][i],'secondary',i)).join('')}</div></div>`}
- ${chatting?`<div class="chat-message"><div class="bubble typing" role="status">${T('جارٍ إعداد الرد…','Preparing your answer…')}</div></div>`:''}
+ ${history?state.chat.map((m,i)=>chatMessage(m,i,i===state.chat.length-1)).join(''):`<div class="assistant-welcome"><img class="assistant-welcome-mark" src="/mark.svg" width="62" height="62" alt="">
+ <h2>${T('كيف يمكنني مساعدتك اليوم؟','How can I help you today?')}</h2>
+ <p class="muted">${T('اسألني عن وثائقك، جهّز معاملاتك، واعرف الخطوات اللازمة لاستعادة أوراقك الرسمية.','Ask about your documents, prepare for services, or find a starting point to recover lost records.')}</p>
+ <div class="assistant-suggestions">${prompts.map(([ar,en,icon],i)=>btn('prompt',T(ar,en),icon,'secondary',i)).join('')}</div></div>`}
+ ${chatting?`<div class="chat-message"><div class="bubble typing" role="status"><span class="assistant-pulse" aria-hidden="true"></span>${T('جارٍ البحث في دليل المعاملات وإعداد الرد…','Checking the service guide and preparing your answer…')}</div></div>`:''}
  ${chatError?`<div class="chat-message"><div class="bubble"><p class="error" role="alert">${esc(chatError)}</p>${btn('retry-chat',T('إعادة المحاولة','Retry'),'','secondary')}</div></div>`:''}
  </div>
  <div class="chat-composer">
- <form data-form="chat"><textarea name="message" rows="1" required maxlength="900" aria-label="${T('رسالتك','Your message')}" placeholder="${T('اسأل عن وثائقك أو معاملاتك...','Ask about your documents or transactions…')}" dir="auto"></textarea>
+ <form data-form="chat"><textarea name="message" rows="1" required maxlength="900" aria-label="${T('رسالتك','Your message')}" placeholder="${T('اسأل عن وثائقك أو معاملاتك…','Ask about your documents or a service…')}" dir="auto"></textarea>
  ${chatting?btn('cancel-chat',T('إيقاف','Stop'),'close','secondary'):`<button class="btn" type="submit">${I('send')}${T('إرسال','Send')}</button>`}</form>
  <div class="assistant-privacy">
  <label class="check small"><input type="checkbox" role="switch" data-select="chat-consent" ${state.walletChat?'checked':''}>${T('الوصول إلى بيانات وثائقي','Access my document data')}</label>
  <details><summary>${T('الخصوصية','Privacy')}</summary>
- <label class="check small"><input type="checkbox" data-select="chat-ai-consent" ${state.walletChat&&state.walletChatAI?'checked':''} ${state.walletChat?'':'disabled'}>${T('اسمح لـ Gemini بترتيب الأولويات من مؤشرات بلا أسماء أو تواريخ مطلقة','Let Gemini prioritize using indicators without names or calendar dates')}</label><p>${T('قد تُرسل رسائلك إلى Google Gemini. تتم المقارنة داخل متصفحك. يتيح الإذن الإضافي إرسال حالات البنود والفروق بالأيام دون أسماء أو ملفات أو تواريخ مطلقة. تبقى سجلات الأسرة محجوبة. استخدم بيانات تجريبية ولا تكتب معلومات شخصية.','Messages may be sent to Google Gemini. Wallet comparisons run locally. Extra consent allows sending statuses and relative day counts without names, files or calendar dates. Family records remain excluded. Use demo data and keep personal information out of messages.')}</p></details>
- </div><p class="small muted assistant-notice">${T('تُعالَج الرسائل عبر Gemini. تحقّق من المتطلبات لدى الجهة الرسمية.','Messages are processed by Gemini. Verify requirements with the official authority.')}</p>
- <p class="error" id="chat-error" role="alert"></p></div></section>`;
+ <label class="check small"><input type="checkbox" data-select="chat-ai-consent" ${state.walletChat&&state.walletChatAI?'checked':''} ${state.walletChat?'':'disabled'}>${T('اسمح لـ Gemini بترتيب الأولويات من مؤشرات بلا أسماء أو تواريخ مطلقة','Let Gemini prioritize using indicators without names or calendar dates')}</label><p>${T('قد تُرسل رسائلك إلى Google Gemini. تتم المقارنة داخل متصفحك. يتيح الإذن الإضافي إرسال حالات البنود والفروق بالأيام دون أسماء أو ملفات أو تواريخ مطلقة. تبقى سجلات الأسرة محجوبة. لا تكتب معلومات شخصية.','Messages may be sent to Google Gemini. Wallet comparisons run locally. Extra consent allows sending statuses and relative day counts without names, files or calendar dates. Family records remain excluded. Keep personal information out of messages.')}</p></details>
+ <span class="muted small assistant-keyboard">${T('Enter للإرسال · Shift+Enter لسطر جديد','Enter to send · Shift+Enter for a new line')}</span>
+ </div><p class="error" id="chat-error" role="alert"></p></div></section>`;
 }
 let chatError='', chatRequest, chatRequestId, chatRetryAt=0;
 const factsReady=import('/assistant-facts.js').then(module=>{
@@ -1346,20 +1435,22 @@ function chatCoolingDown(){
  updateChat();
  return true;
 }
-async function requestChat(){
+async function requestChat(replaceIndex=null){
  if(chatting||chatCoolingDown())return;
  const turns=state.chat.filter(m=>m.role==='user').slice(-3).map(m=>m.text.slice(0,900));
  if(!turns.length)return;
- const previous=state.chat.findLast(m=>m.result?.route&&!m.local)?.result.route;
- const requestedRecord=query.get('record');
+ const messages=replaceIndex===null?state.chat:state.chat.slice(0,replaceIndex);
+ const previous=messages.findLast(m=>m.result?.route&&!m.local)?.result.route;
+ const linked=assistantThread().linked;
+ const requestedRecord=linked?.record;
  const context=previous?{intent:previous.intent,service:previous.service,variant:previous.variant,target:previous.target,
-  record:previous.record,jurisdiction:previous.jurisdiction}:{};
- if(requestedRecord&&requestedRecord!==previous?.record){
+  record:previous.record,jurisdiction:previous.jurisdiction,fields:previous.fields}:{};
+ if(requestedRecord&&!previous){
   context.record=requestedRecord;
   context.target='';
   context.service='none';
   context.variant='none';
-  context.jurisdiction=query.get('jurisdiction');
+  context.jurisdiction=linked?.jurisdiction;
  }
  chatError='';chatting=true;
  const generation=++chatGeneration;
@@ -1381,7 +1472,7 @@ async function requestChat(){
   }
   if(!result.route||!Array.isArray(result.blocks))throw new Error('unavailable');
   if(generation!==chatGeneration)return;
-  if(result.route.record===requestedRecord&&result.route.jurisdiction===query.get('jurisdiction')&&query.get('plan'))result.route.readinessPlan=query.get('plan');
+  if(result.route.record===requestedRecord&&result.route.jurisdiction===linked?.jurisdiction&&linked?.plan)result.route.readinessPlan=linked.plan;
   if(state.walletChat&&state.walletChatAI&&result.route.intent==='readiness'){
    await factsReady;
    const snapshot=state.walletChat&&state.walletChatAI&&generation===chatGeneration?collectPlanAnalysis(result.route,assistantScope()).input:null;
@@ -1401,7 +1492,9 @@ async function requestChat(){
    }
   }
   if(generation!==chatGeneration)return;
-  state.chat.push({role:'assistant',result});state.chat=state.chat.slice(-50);save();
+  assistantAvailability=result.mode==='gemini'?'gemini':'knowledge';
+  if(replaceIndex===null)appendChat({role:'assistant',result});
+  else {state.chat[replaceIndex]={role:'assistant',result};save();}
  }catch(error){
   if(generation!==chatGeneration)return;
   const code=controller.signal.reason==='timeout'?'timeout':error.message;
@@ -1420,7 +1513,7 @@ function sendMessage(raw){
  if(!value||chatting||chatCoolingDown())return;
  chatRequestId=crypto.randomUUID();
  const input=document.querySelector('[name=message]');if(input)input.value='';
- state.chat.push({role:'user',text:value});state.chat=state.chat.slice(-50);save();requestChat();
+ appendChat({role:'user',text:value});requestChat();
 }
 function settings(){
  return head(T('الإعدادات والخصوصية','Settings and privacy'),T('تحكّم بتفضيلاتك وبيانات النسخة التجريبية.','Manage your demo preferences and data.'))
@@ -1596,16 +1689,66 @@ const actions={
   history.replaceState(history.state,'',page+(query.size?'?'+query:''));
   render();document.querySelector(`[data-act="service-filter"][data-value="${CSS.escape(id)}"]`)?.focus({preventScroll:true});
  },
- prompt:id=>sendMessage(pair(prompts[Number(id)])),
- 'clear-chat':()=>confirmAction(T('مسح المحادثة؟','Clear the conversation?'),T('سيُحذف سجل المحادثة المحلي.','This removes the local chat history.'),'delete-chat'),
- 'delete-chat':()=>{cancelChat();chatError='';state.chat=[];save();closeModal();render();},
+ prompt:id=>{const suggestion=prompts[Number(id)];if(suggestion)sendMessage(T(suggestion[0],suggestion[1]));},
+ 'suggest-followup':sendMessage,
+ 'new-chat':()=>{
+  cancelChat();chatError='';chatRequestId=null;
+  const thread=assistantThread();
+  if(thread.messages.length||thread.linked){
+   const created={id:uid(),title:'',messages:[]};
+   state.conversations.unshift(created);state.activeConversation=created.id;state.chat=created.messages;
+  }
+  history.replaceState(history.state,'','/assistant');query=new URLSearchParams();save();updateChat(true,true);
+ },
+ 'open-chat':id=>{
+  if(!state.conversations.some(c=>c.id===id))return;
+  cancelChat();chatError='';chatRequestId=null;state.activeConversation=id;assistantThread();
+  history.replaceState(history.state,'','/assistant');query=new URLSearchParams();save();updateChat(true,true);
+ },
+ 'rename-chat':()=>{
+  const title=T('اسم المحادثة','Conversation name');
+  modal(T('تغيير اسم المحادثة','Rename conversation'),form('chat-rename',
+   field(title,input('title',assistantThread().title,'text','required maxlength="80"')),T('احفظ الاسم','Save name')));
+ },
+ 'clear-chat':()=>confirmAction(T('حذف المحادثة؟','Delete this conversation?'),T('سيُحذف هذا السجل من المتصفح.','This conversation will be removed from this browser.'),'delete-chat'),
+ 'delete-chat':()=>{
+  cancelChat();chatError='';state.conversations=state.conversations.filter(c=>c.id!==state.activeConversation);
+  state.activeConversation=state.conversations[0]?.id;state.chat=[];assistantThread();
+  history.replaceState(history.state,'','/assistant');query=new URLSearchParams();closeModal();save();updateChat(true,true);
+ },
+ 'clear-history':()=>confirmAction(T('مسح سجل المحادثات؟','Clear conversation history?'),T('ستُحذف جميع المحادثات من هذا المتصفح.','All conversations will be removed from this browser.'),'delete-history'),
+ 'delete-history':()=>{
+  cancelChat();chatError='';state.conversations=[];state.activeConversation=null;state.chat=[];
+  assistantThread();history.replaceState(history.state,'','/assistant');query=new URLSearchParams();closeModal();save();updateChat(true,true);
+ },
+ 'copy-reply':async id=>{
+  const m=state.chat[Number(id)];
+  if(m?.role!=='assistant')return;
+  const report=m.result&&!m.legacy?assistantReport(m.result.route,m.result.requiredCategories,m.result):null;
+  const content=(report?.blocks||m.result?.blocks||[]).map(b=>b.text).concat(report?.text||[],
+   (m.result?.sources||[]).filter(s=>validSource(s.url)).map(s=>s.title+' '+s.url)).join('\n');
+  try{await navigator.clipboard.writeText(content||T('لا يوجد نص للنسخ.','No reply text available.'));notify(T('نُسخ الرد.','Reply copied.'));}
+  catch{notify(T('تعذّر النسخ.','Could not copy the reply.'));}
+ },
+ 'rate-reply':value=>{
+  const [index,vote]=value.split(':');
+  const message=state.chat[Number(index)];
+  if(message?.role!=='assistant'||!['yes','no'].includes(vote))return;
+  message.useful=message.useful===vote?null:vote;save();updateChat();
+  document.querySelector(`[data-act="rate-reply"][data-value="${index}:${vote}"]`)?.focus({preventScroll:true});
+ },
+ regenerate:id=>{
+  const index=Number(id);
+  if(chatting||index!==state.chat.length-1||state.chat[index]?.role!=='assistant'||chatCoolingDown())return;
+  chatRequestId=crypto.randomUUID();requestChat(index);
+ },
  'cancel-chat':()=>{cancelChat();chatError=T('تم إيقاف الرد.','Response stopped.');updateChat();},
  'retry-chat':requestChat,
  'chat-report':intent=>{
   if(!Object.hasOwn(reportActions,intent))return;
   chatError='';
-  state.chat.push({role:'assistant',local:true,result:{route:{intent},blocks:[],sources:[],requiredCategories:[]}});
-  state.chat=state.chat.slice(-50);save();updateChat(true);
+  appendChat({role:'assistant',local:true,result:{route:{intent},blocks:[],sources:[],requiredCategories:[]}});
+  updateChat(true);
  },
  'read-all':()=>{state.read=[...new Set([...state.read,...notices().map(n=>n.id)])];save();render();},
  'read-notice':id=>{if(!state.read.includes(id))state.read.push(id);save();render();},
@@ -1634,6 +1777,8 @@ document.addEventListener('keydown',event=>{
   return;
  }
  if(event.key!=='Escape'||dialog.open)return;
+ const assistantMenu=document.querySelector('.assistant-menu[open]');
+ if(assistantMenu){assistantMenu.open=false;assistantMenu.querySelector('summary')?.focus();return;}
  const menu=document.querySelector('.wallet-menu[open]');
  if(menu){menu.open=false;menu.querySelector('summary')?.focus();return;}
  actions['menu-close']();
@@ -1725,6 +1870,11 @@ document.addEventListener('submit',async event=>{
  const submit=el.querySelector('button[type=submit]');
  if(submit)submit.disabled=true;
  try {
+  if(el.dataset.form==='chat-rename'){
+   const name=String(fields.get('title')||'').trim();
+   if(!name)throw Error(T('اكتب اسم المحادثة.','Enter a conversation name.'));
+   assistantThread().title=name.slice(0,80);save();closeModal();updateChat();
+  }
   if(el.dataset.form==='login'){
    if(fields.get('username').trim()!==demoCredentials.username||fields.get('password')!==demoCredentials.password){
     throw Error(T('اسم المستخدم أو كلمة المرور غير صحيحة. استخدم البيانات التجريبية الموضّحة أعلاه.','Incorrect username or password. Use the demo credentials shown above.'));
