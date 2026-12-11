@@ -92,7 +92,11 @@ function hybridFacts(value){
   .replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
  return text.match(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|\d+(?:[.,٫/-]\d+)*/g)||[];
 }
-function hybridDraft(parts,facts){
+// The wording in these fields determines where a user might go or send material.
+// Preserve the official distinction between responsibility, filing and inquiries.
+const hybridVerbatimFields=new Set(['authority','contact','location','application']);
+
+function hybridDraft(parts,facts,lang){
  if(!Array.isArray(parts)||!parts.length||parts.length>12)return [];
  const byId=new Map(facts.map(fact=>[fact.id,fact]));
  const used=new Set();
@@ -101,11 +105,17 @@ function hybridDraft(parts,facts){
   const fact=byId.get(part?.ref);
   if(!fact||used.has(part.ref)||!Array.isArray(part.lines)||!part.lines.length||part.lines.length>16||
    !part.lines.every(hybridSafeLine))continue;
+  const lines=part.lines.map(line=>line.trim());
+  if(lang==='en'&&lines.some(line=>/\p{Script=Arabic}/u.test(line)))continue;
+  if(hybridVerbatimFields.has(fact.id)&&(lines.length!==fact.lines.length||
+   lines.some((line,index)=>line!==fact.lines[index].trim())))continue;
   const numbers=new Set(hybridFacts(fact.lines.join(' ')));
-  if(hybridFacts(part.lines.join(' ')).some(token=>!numbers.has(token)))continue;
+  const proposed=hybridFacts(lines.join(' '));
+  if(proposed.some(token=>!numbers.has(token)))continue;
+  if(['fee','duration'].includes(fact.id)&&[...numbers].some(token=>!proposed.includes(token)))continue;
   if(['steps','documents'].includes(fact.id)&&part.lines.length!==fact.lines.length)continue;
   used.add(part.ref);
-  checked.push({ref:part.ref,lines:part.lines.map(line=>line.trim()),fact});
+  checked.push({ref:part.ref,lines,fact});
  }
  return checked;
 }

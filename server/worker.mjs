@@ -398,11 +398,13 @@ async function composeCivicReply(draft,turns,lang,env,signal,routedModel){
  if(!env.GEMINI_API_KEY)return fallback('unconfigured');
  if(!facts.length)return fallback('local');
  try{
-  const {model,parsed}=await modelJSON(hybridWriterPrompt,{lang,conversation:turns,
+  const language=lang==='en'?'Use English for all generated answer lines.':'اكتب سطور الرد بالعربية الواضحة.';
+  const instructions=hybridWriterPrompt+' '+language+' Copy authority, contact, location and application lines exactly when including those fields. Render each amount without adding a second scope notice.';
+  const {model,parsed}=await modelJSON(instructions,{lang,conversation:turns,
    focus:{service:route.service,variant:route.variant,documentType:route.documentType,
     filingJurisdiction:route.jurisdiction,locality:route.locality,requestedFields:route.fields},
-   evidence:records},hybridSectionsSchema,env,{signal,timeout:14_000,noRetry:true,maxTokens:2000,temperature:.25});
-  const candidates=hybridDraft(parsed.parts,records);
+   evidence:records.map(({scopeNote,...record})=>record)},hybridSectionsSchema,env,{signal,timeout:14_000,noRetry:true,maxTokens:2000,temperature:.25});
+  const candidates=hybridDraft(parsed.parts,records,lang);
   if(!candidates.length)return fallback('evidence_validation');
   const {parsed:review}=await modelJSON(hybridVerifierPrompt,{parts:candidates.map(({fact,lines},index)=>({index,fact,lines}))},
    hybridVerifySchema,env,{signal,timeout:10_000,noRetry:true,maxTokens:550});

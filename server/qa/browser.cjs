@@ -193,6 +193,13 @@ async function check(turn,{result,entry,answer,text}){
  const checks=[];
  const trial=async(label,work)=>{try{await work();checks.push({label,ok:true});}catch(error){checks.push({label,ok:false,error:error.message.slice(0,500)});}};
  await trial('visible response',()=>assert(text.length>16,'Empty or very short response'));
+ if(turn.language==='en'&&!entry.groundedSearch)await trial('English reply text preserves the selected language',()=>
+  assert.doesNotMatch(result.blocks.map(block=>block.text).join(' '),/\p{Script=Arabic}/u));
+ if(turn.scope==='west_bank'&&route.service==='passport'&&!entry.groundedSearch)await trial('Contact authority is not a filing office',()=>{
+  const facts=result.blocks.filter(block=>['authority','contact'].includes(block.claim));
+  assert.doesNotMatch(facts.map(block=>block.text).join(' '),
+   /(?:قدّم|قدم|تقديم) الطلب لدى الإدارة العامة للجوازات|(?:apply|submit) (?:your application )?(?:at|to) the General Directorate/iu);
+ });
  if(result.mode==='knowledge')await trial('fallback is visibly distinct from Gemini',async()=>{
   const label=await answer.locator('.assistant-mode').innerText();
   assert.doesNotMatch(label,/بمساعدة Gemini|Gemini-assisted|Gemini · evidence-grounded answer/iu);
@@ -362,7 +369,7 @@ async function scopedReadinessCheck(page){
     for(const turn of scenario.turns){
      try{
       const attempt=await ask(page,turn);
-      await check(turn,attempt);
+      await check({...turn,language:scenario.lang||'ar'},attempt);
       if(scenario.kind==='consent')await consentChecks(page,attempt);
       conversation.turns.push(attempt.entry);
      }catch(error){

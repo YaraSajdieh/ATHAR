@@ -551,3 +551,27 @@ test('A transient Gemini outage uses the configured fallback without weakening s
  assert.ok(reply.sources.some(source=>source.fields.includes('fee')));
  assert.equal(calls.length,5);
 });
+
+test('Generated authority and contact text cannot turn a contact point into a filing office',async t=>{
+ const fabricated='يتم تقديم الطلب لدى الإدارة العامة للجوازات والجنسية في وزارة الداخلية الفلسطينية.';
+ t.mock.method(globalThis,'fetch',async (url,init)=>verifiedMock(init,{}, {
+  write:({evidence})=>evidence.map(fact=>({ref:fact.id,lines:fact.id==='authority'?[fabricated]:fact.lines}))
+ }));
+ const reply=await (await call(['شو الأوراق المطلوبة لتجديد جواز السفر بالضفة؟'])).json();
+ assert.equal(reply.mode,'gemini');
+ assert.ok(reply.blocks.some(block=>block.claim==='authority'&&/الجهة المختصة/.test(block.text)));
+ assert.ok(reply.sources.some(source=>source.fields.includes('authority')&&source.url.includes('/page/64/')));
+ assert.doesNotMatch(JSON.stringify(reply),/يتم تقديم الطلب لدى الإدارة العامة للجوازات والجنسية/);
+});
+
+test('Arabic model output on an English request falls back to localized verified evidence',async t=>{
+ t.mock.method(globalThis,'fetch',async (url,init)=>verifiedMock(init,{}, {
+  write:({evidence})=>evidence.map(fact=>({ref:fact.id,lines:['الجهة المختصة هي مديرية الجوازات.']})),
+  verify:()=>assert.fail('Wrong-language parts should never reach the reviewer')
+ }));
+ const reply=await (await call(['How do I replace a damaged Palestinian passport in the West Bank?'],fixtureKey,{body:{lang:'en'}})).json();
+ assert.equal(reply.reason,'evidence_validation');
+ assert.equal(reply.mode,'knowledge');
+ assert.match(reply.blocks.map(block=>block.text).join(' '),/Public inquiries|public inquiries/);
+ assert.doesNotMatch(reply.blocks.map(block=>block.text).join(' '),/\p{Script=Arabic}/u);
+});
