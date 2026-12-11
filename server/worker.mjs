@@ -57,9 +57,13 @@ const evaluationModels=['gemini-3.6-flash'];
 
 function assistantModels(env){
  const valid=(value,fallback)=>/^gemini-[a-z0-9][a-z0-9.-]{0,77}$/.test(value||'')?value:fallback;
+ const primaryModel=valid(env.GEMINI_MODEL,'gemini-3.5-flash-lite');
+ const explicitSearchModel=valid(env.GEMINI_SEARCH_MODEL,null);
  return {
-  primaryModel:valid(env.GEMINI_MODEL,'gemini-3.5-flash-lite'),
-  fallbackModel:valid(env.GEMINI_FALLBACK_MODEL,'gemini-3.1-flash-lite')
+  primaryModel,
+  fallbackModel:valid(env.GEMINI_FALLBACK_MODEL,'gemini-3.1-flash-lite'),
+  searchModel:explicitSearchModel||primaryModel,
+  allowSearchFallback:!explicitSearchModel
  };
 }
 const modelCapabilities=new Map();
@@ -305,11 +309,10 @@ function mergeCivicFacts(research,legacy){
 
 async function hybridSearch(plan,env,signal){
  if(!env.GEMINI_API_KEY||!plan)return null;
- const {primaryModel,fallbackModel}=assistantModels(env);
- const configured=typeof env.GEMINI_SEARCH_MODEL==='string'&&/^gemini-[a-z0-9][a-z0-9.-]{0,77}$/.test(env.GEMINI_SEARCH_MODEL)?env.GEMINI_SEARCH_MODEL:primaryModel;
+ const {searchModel,fallbackModel,allowSearchFallback}=assistantModels(env);
  const search=model=>searchAssistantEvidence(plan,{model,signal,apiKey:env.GEMINI_API_KEY});
- const first=await search(configured);
- if(['unsupported','busy'].includes(first.status)&&fallbackModel!==configured&&!signal.aborted)return search(fallbackModel);
+ const first=await search(searchModel);
+ if(allowSearchFallback&&['unsupported','busy'].includes(first.status)&&fallbackModel!==searchModel&&!signal.aborted)return search(fallbackModel);
  return first;
 }
 
@@ -453,9 +456,8 @@ async function processInput(input,env){
  if(input.mode==='models'){
   if(!env.GEMINI_API_KEY)return json({error:'unconfigured'},503);
   try{
-   const {primaryModel,fallbackModel}=assistantModels(env);
+   const {primaryModel,fallbackModel,searchModel}=assistantModels(env);
    const signal=AbortSignal.timeout(8000);
-   const searchModel=/^gemini-[a-z0-9][a-z0-9.-]{0,77}$/.test(env.GEMINI_SEARCH_MODEL||'')?env.GEMINI_SEARCH_MODEL:primaryModel;
    const names=[...new Set([primaryModel,fallbackModel,searchModel,...(input.includeCandidates===true?evaluationModels:[])])];
    const models=await Promise.all(names.map(model=>modelCapability(model,env.GEMINI_API_KEY,signal)));
    const probe=input.probeSearch===true&&models.some(model=>model.model===searchModel&&model.generateContent)?

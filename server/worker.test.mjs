@@ -575,3 +575,32 @@ test('Arabic model output on an English request falls back to localized verified
  assert.match(reply.blocks.map(block=>block.text).join(' '),/Public inquiries|public inquiries/);
  assert.doesNotMatch(reply.blocks.map(block=>block.text).join(' '),/\p{Script=Arabic}/u);
 });
+
+test('An explicitly pinned Search model stays separate from the generation model after access denial',async t=>{
+ const env={...fixtureKey,GEMINI_SEARCH_MODEL:'gemini-2.5-flash-lite'};
+ const searches=[];
+ const generations=[];
+ t.mock.method(globalThis,'fetch',async (url,init)=>{
+  const request=JSON.parse(init.body);
+  const model=url.split('/').at(-1).split(':')[0];
+  if(request.tools?.length){
+   searches.push(model);
+   return Response.json({error:{status:'NOT_FOUND',message:'This model is no longer available to new users.'}},{status:404});
+  }
+  generations.push(model);
+  return verifiedMock(init);
+ });
+ let context={};
+ for(const question of ['كم رسوم تجديد جواز السفر بالضفة الغربية؟','وين أقدم الطلب؟']){
+  const reply=await (await call([question],env,{body:{context}})).json();
+  context=reply.route;
+  assert.equal(reply.mode,'gemini');
+  assert.equal(reply.route.model,'gemini-3.5-flash-lite');
+  assert.deepEqual(reply.search,{status:'unsupported',model:'gemini-2.5-flash-lite',searchPerformed:false,
+   providerStatus:404,diagnostic:'search_model_access_restricted'});
+  assert.ok(reply.sources.length);
+  assert.doesNotMatch(JSON.stringify(reply),/no longer available to new users|fixture-only/);
+ }
+ assert.deepEqual(searches,['gemini-2.5-flash-lite']);
+ assert.ok(generations.length>0&&generations.every(model=>model==='gemini-3.5-flash-lite'));
+});

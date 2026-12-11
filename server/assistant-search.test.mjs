@@ -129,6 +129,22 @@ test('Grounding cooldown distinguishes paid-tier restrictions from transient quo
  assert.equal(calls,2);
 });
 
+test('Retired model access is reported separately from Search quota and billing',async()=>{
+ let calls=0;
+ const retired=model+'-retired';
+ const probe=()=>probeAssistantSearch(retired,{apiKey:'yes',clock,fetcher:async()=>{
+  calls++;
+  return Response.json({error:{status:'NOT_FOUND',message:'This model is no longer available to new users.'}},{status:404});
+ }});
+ const result=await probe();
+ assert.equal(result.status,'unsupported');
+ assert.equal(result.providerStatus,404);
+ assert.equal(result.diagnostic,'search_model_access_restricted');
+ assert.equal(result.searchPerformed,false);
+ assert.deepEqual(await probe(),result);
+ assert.equal(calls,1);
+});
+
 test('Travel search uses public dimensions and rejects undated eligibility evidence',async()=>{
  const travel=publicSearchPlan({service:'travel',variant:'entry',jurisdiction:'east_jerusalem',
   documentType:'jordanian_temporary_passport',target:'الأردن',fields:['eligibility'],passportNumber:'TEST-PRIVATE'});

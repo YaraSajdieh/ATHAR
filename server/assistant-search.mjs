@@ -352,14 +352,16 @@ async function runGoogleGrounding(plan,{apiKey,model,signal,fetcher,clock}){
   const sharedReason=body?.error?.details?.find(detail=>
    ['BILLING_DISABLED','PROJECT_BILLING_DISABLED','API_KEY_INVALID','API_KEY_SERVICE_BLOCKED','LOCATION_POLICY_VIOLATED','SERVICE_DISABLED'].includes(detail?.reason))?.reason;
   const text=String(body?.error?.message||'');
+  const modelAccessRestricted=response.status===404&&/no longer available to new users/i.test(text);
   const billingRestricted=['BILLING_DISABLED','PROJECT_BILLING_DISABLED'].includes(sharedReason)||
    /paid (?:api )?tier|requires?.{0,45}billing|billing.{0,35}(?:disabled|not enabled|required)/i.test(text);
   const status=billingRestricted?'restricted':response.status===429?'busy':
    response.status===404||response.status===400&&/not supported|unsupported tool/i.test(text)?'unsupported':'unavailable';
   const retryAfter=status==='busy'?Math.min(3600,Math.max(10,Number(response.headers.get('retry-after'))||60)):undefined;
   const diagnostic=billingRestricted?'billing_required':sharedReason||
-   (status==='busy'?'provider_quota':status==='unsupported'?'search_model_unavailable':'provider_error');
-  if(retryAfter||billingRestricted)searchCooldowns.set(model,{
+   (modelAccessRestricted?'search_model_access_restricted':status==='busy'?'provider_quota':
+    status==='unsupported'?'search_model_unavailable':'provider_error');
+  if(retryAfter||billingRestricted||modelAccessRestricted)searchCooldowns.set(model,{
    status,diagnostic,providerStatus:response.status,until:clock()+(retryAfter?retryAfter*1000:SEARCH_RESTRICTION_MS)
   });
   return searchResult(status,model,{providerStatus:response.status,diagnostic,...(retryAfter?{retryAfter}:{})});
