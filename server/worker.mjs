@@ -128,14 +128,15 @@ async function modelJSON(prompt,input,responseSchema,env,options={}){
    modelCooldowns.set(model,now+retrySeconds(res,res.status===404?300:60)*1000);
   }
  }
- if((!res||[404,429].includes(res.status))&&!fallbackWaiting&&fallbackModel!==primaryModel){
+ const temporaryFailure=res&&[502,503,504].includes(res.status)&&retrySeconds(res,1)===1;
+ if((!res||[404,429].includes(res.status)||temporaryFailure)&&!fallbackWaiting&&fallbackModel!==primaryModel){
   const fallback=await modelCapability(fallbackModel,env.GEMINI_API_KEY,deadline(2500));
   if(fallback.generateContent){
    model=fallbackModel;
    res=await send(model,8000);
    if(res.status===429||res.status===404)modelCooldowns.set(model,Date.now()+retrySeconds(res,res.status===404?300:60)*1000);
   }
- }else if(!options.noRetry&&res&&[502,503,504].includes(res.status)&&retrySeconds(res,1)===1){
+ }else if(!options.noRetry&&temporaryFailure){
   await new Promise(resolve=>setTimeout(resolve,1000));
   res=await send(model,8500);
   if(res.status===429)modelCooldowns.set(model,Date.now()+retrySeconds(res)*1000);
@@ -308,8 +309,7 @@ async function hybridSearch(plan,env,signal){
  const configured=typeof env.GEMINI_SEARCH_MODEL==='string'&&/^gemini-[a-z0-9][a-z0-9.-]{0,77}$/.test(env.GEMINI_SEARCH_MODEL)?env.GEMINI_SEARCH_MODEL:primaryModel;
  const search=model=>searchAssistantEvidence(plan,{model,signal,apiKey:env.GEMINI_API_KEY});
  const first=await search(configured);
- if(['unsupported','busy'].includes(first.status)&&first.diagnostic!=='billing_required'&&
-  fallbackModel!==configured&&!signal.aborted)return search(fallbackModel);
+ if(['unsupported','busy'].includes(first.status)&&fallbackModel!==configured&&!signal.aborted)return search(fallbackModel);
  return first;
 }
 
@@ -396,7 +396,7 @@ async function composeCivicReply(draft,turns,lang,env,signal,routedModel){
   ...(error?.retryAfter?{retryAfter:error.retryAfter}:{})});
  if(draft.clarification)return fallback('local');
  if(!env.GEMINI_API_KEY)return fallback('unconfigured');
- if(!records.length)return fallback('local');
+ if(!facts.length)return fallback('local');
  try{
   const {model,parsed}=await modelJSON(hybridWriterPrompt,{lang,conversation:turns,
    focus:{service:route.service,variant:route.variant,documentType:route.documentType,

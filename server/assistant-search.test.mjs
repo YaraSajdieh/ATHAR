@@ -98,10 +98,35 @@ test('Search support probe distinguishes actual metadata from no model/tool perm
  assert.equal(probe.providerStatus,200);
  const noKey=await probeAssistantSearch(model,{clock,fetcher:async()=>assert.fail('must not call provider')});
  assert.equal(noKey.status,'unconfigured');
- const denied=await probeAssistantSearch(model,{apiKey:'yes',clock,fetcher:async()=>{
-  return Response.json({error:{message:'Requires a paid tier project'}},{status:400});
+ const denied=await probeAssistantSearch(model+'-restricted',{apiKey:'yes',clock,fetcher:async()=>{
+  return Response.json({error:{message:'Requires a paid tier project'}},{status:429});
  }});
+ assert.equal(denied.status,'restricted');
  assert.equal(denied.diagnostic,'billing_required');
+});
+
+test('Grounding cooldown distinguishes paid-tier restrictions from transient quota exhaustion',async()=>{
+ const restricted=model+'-paid-tier';
+ const busy=model+'-rate-limit';
+ let now=clock(), calls=0;
+ const run=(id,message)=>probeAssistantSearch(id,{apiKey:'yes',clock:()=>now,fetcher:async()=>{
+  calls++;
+  return Response.json({error:{message}},{status:429,headers:{'retry-after':'30'}});
+ }});
+ const refusal=await run(restricted,'Google Search requires a paid tier project');
+ assert.equal(refusal.status,'restricted');
+ assert.equal(refusal.providerStatus,429);
+ assert.equal(refusal.searchPerformed,false);
+ now+=31_000;
+ assert.equal((await run(restricted,'unused')).diagnostic,'billing_required');
+ assert.equal(calls,1);
+
+ const quota=await run(busy,'Quota exceeded. Check your plan and billing details.');
+ assert.equal(quota.status,'busy');
+ assert.equal(quota.diagnostic,'provider_quota');
+ assert.equal(quota.retryAfter,30);
+ assert.equal((await run(busy,'unused')).diagnostic,'provider_quota');
+ assert.equal(calls,2);
 });
 
 test('Travel search uses public dimensions and rejects undated eligibility evidence',async()=>{

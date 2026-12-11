@@ -508,3 +508,46 @@ test('English overseas ID answers localize statutory guidance and separate confi
  assert.equal(reply.blocks.filter(block=>block.kind==='legal'&&block.type!=='heading'&&/46/.test(block.text)).length,1);
  assert.match(reply.blocks.map(block=>block.text).join(' '),/do not establish current office procedures/);
 });
+
+test('A paid-tier grounding denial preserves generation and prevents search retries on follow-up',async t=>{
+ const env={...fixtureKey,GEMINI_MODEL:'gemini-paid-test',GEMINI_FALLBACK_MODEL:'gemini-paid-test-fallback'};
+ const searches=[];
+ t.mock.method(globalThis,'fetch',async (url,init)=>{
+  const prompt=JSON.parse(init.body);
+  if(prompt.tools?.length){
+   searches.push(url);
+   return Response.json({error:{status:'RESOURCE_EXHAUSTED',message:'Search requires a paid tier project'}},{status:429});
+  }
+  return verifiedMock(init);
+ });
+ let context={};
+ for(const question of ['كم رسوم تجديد جواز السفر بالضفة الغربية؟','وين أقدم الطلب؟']){
+  const reply=await (await call([question],env,{body:{context}})).json();
+  assert.equal(reply.mode,'gemini');
+  assert.equal(reply.route.jurisdiction,'west_bank');
+  context=reply.route;
+  assert.deepEqual(reply.search,{status:'restricted',model:'gemini-paid-test',searchPerformed:false,
+   providerStatus:429,diagnostic:'billing_required'});
+  assert.ok(reply.sources.length);
+  assert.doesNotMatch(JSON.stringify(reply),/Search requires a paid tier project|fixture-only/);
+ }
+ assert.equal(searches.length,1);
+ assert.match(searches[0],/gemini-paid-test:generateContent$/);
+});
+
+test('A transient Gemini outage uses the configured fallback without weakening source validation',async t=>{
+ const params={...fixtureKey,GEMINI_MODEL:'gemini-temporary-outage',GEMINI_FALLBACK_MODEL:'gemini-temporary-fallback'};
+ const calls=[];
+ t.mock.method(globalThis,'fetch',async (url,init)=>{
+  calls.push(url);
+  if(url.endsWith('gemini-temporary-outage:generateContent'))return new Response(null,{status:503});
+  if(url.endsWith('/gemini-temporary-fallback'))return Response.json({name:'models/gemini-temporary-fallback',supportedGenerationMethods:['generateContent']});
+  return verifiedMock(init);
+ });
+ const reply=await (await call(['كم رسوم تجديد الجواز في غزة؟'],params)).json();
+ assert.equal(reply.mode,'gemini');
+ assert.equal(reply.route.model,'gemini-temporary-fallback');
+ assert.match(reply.blocks[0].text,/35 دينار/);
+ assert.ok(reply.sources.some(source=>source.fields.includes('fee')));
+ assert.equal(calls.length,5);
+});
