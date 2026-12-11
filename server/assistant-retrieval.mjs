@@ -9,14 +9,15 @@ const assistantVariants={
  'VEH-001':'first','VEH-002':'renew','VEH-003':'lost'
 };
 const recordVariant=record=>record.variant||assistantVariants[record.id];
-const assistantScopes=['gaza','west_bank','abroad'];
-const scopeLabels={gaza:['قطاع غزة','Gaza'],west_bank:['الضفة الغربية','the West Bank'],abroad:['خارج فلسطين','abroad']};
+const assistantScopes=['gaza','west_bank','east_jerusalem','abroad'];
+const scopeLabels={gaza:['قطاع غزة','Gaza'],west_bank:['الضفة الغربية','the West Bank'],
+ east_jerusalem:['القدس الشرقية','East Jerusalem'],abroad:['خارج فلسطين','abroad']};
 const assistantFields={
  documents:['الوثائق المطلوبة','Required documents'],steps:['خطوات التقديم','Application steps'],
  fee:['الرسوم','Fee'],duration:['مدة الإنجاز','Processing time'],location:['مكان التقديم','Application location'],
  online:['التقديم الإلكتروني','Online application'],eligibility:['الأهلية','Eligibility'],
  alternatives:['البدائل المقبولة','Accepted alternatives'],authority:['الجهة المختصة','Responsible authority'],
- application:['طريقة التقديم','Application method']
+ application:['طريقة التقديم','Application method'],contact:['التواصل الرسمي','Official contact']
 };
 const assistantAuthorities={
  interior:['وزارة الداخلية الفلسطينية','Palestinian Ministry of Interior'],
@@ -25,9 +26,11 @@ const assistantAuthorities={
  foreign:['وزارة الخارجية الفلسطينية','Palestinian Ministry of Foreign Affairs']
 };
 const serviceTerms={
- identity:/هويت|هويه|بطاق[هة] شخصي|national id|identity card|\bmy id\b|\blost id\b/u,
+ identity:/هويت|هويه|بطاق[هة] شخصي|تيعودات|teudat zehut|national id|identity card|\bmy id\b|\blost id\b/u,
  passport:/جواز|passport/u,birth:/ميلاد|مولود|birth/u,
  family:/سجل عائل|دفتر عائل|family record/u,marriage:/زواج|طلاق|marriage|divorce/u,
+ death:/شهاده وفاه|تسجيل وفاه|death certificate/u,
+ vehicle:/رخص(?:ه|تي) (?:سياره|مركبه)|ترخيص (?:سياره|مركبه)|vehicle registration/u,
  license:/رخص|driver.?s licen|driving licen/u,property:/كوشان|عقار|ملكيه|سند تسجيل|land deed|property/u,
  travel:/سفر|travel|trip/u
 };
@@ -51,11 +54,14 @@ function passportCorrection(knowledge){
  }];
 }
 function indexedRecords(knowledge) {
- return [...knowledge.readiness.catalog,...passportCorrection(knowledge)].map(r=>({r,aliases:[...r.title,...r.aliases].map(assistantNormalize)}));
+ const index=(r,regional=false)=>({r,regional,aliases:[...r.title,...r.aliases].map(assistantNormalize)});
+ return [...[...knowledge.readiness.catalog,...passportCorrection(knowledge)].map(r=>index(r)),
+  ...(knowledge.assistantRegional||[]).map(r=>index(r,true))];
 }
 function assistantJurisdiction(text){
  const scopeNames=[
   ['gaza',/غزه|\bgaza\b/u],['west_bank',/الضفه|\bwest bank\b/u],
+  ['east_jerusalem',/القدس الشرقيه|هويه مقدسيه|\beast jerusalem\b/u],
   ['abroad',/خارج فلسطين|برا فلسطين|بالخارج|القنصلي|السفاره|\babroad\b|consulat|embass/u]
  ];
  const find=value=>scopeNames.filter(([,pattern])=>pattern.test(value)).map(([scope])=>scope);
@@ -72,14 +78,16 @@ function assistantJurisdiction(text){
  return named.length===1?named[0]:'unknown';
 }
 function requestedFields(text){
- const duration=/مده|(?:كم|قديش)(?: [\p{Letter}]+){0,3} (?:وقت|الوقت|يوم|ايام|ساعه|ساعات)|قديش (?:بطول|بتطول|بوخذ|بياخذ)|processing time|how long/u;
+ const duration=/مده|(?:كم|قديش)(?: [\p{Letter}]+){0,3} (?:وقت|الوقت|يوم|ايام|ساعه|ساعات)|(?:كم|قديش) (?:بطول|بتطول|بوخذ|بتوخذ|بياخذ|بتاخد|بتاخذ)|processing time|how long/u;
  const fields=[
-  ['fee',/رسوم|تكلف|كم السعر|fee|cost|how much/u],
+  ['fee',/رسوم|تكلف|بيكلف|بكلف|بتكلف|كم السعر|fee|cost|how much/u],
   ['duration',duration],
   ['documents',/الاوراق|وراق.*(لازم|تلزم)|الوثايق|الوثائق|مستند|شروط|متطلبات|what.*documents|requirement|paperwork/u],
   ['location',/(?:^| )(?:وين|اين)(?: |$)|\bwhere\b|location/u],['online',/اونلاين|اون لاين|الكترون|online/u],
+  ['steps',/الخطوات|كيف (?:بقدم|اقدم)|شو الاجراءات|\bsteps\b|procedure/u],
   ['alternatives',/بديل|بدائل|بدون الاصل|ما معي الاصل|without.*original|alternativ/u],
   ['authority',/الجهه (?:المسؤوله|المختصه)|responsible authority|which agency/u],
+  ['contact',/تواصل|رقم (?:الهاتف|التلفون|الاستفسار)|contact|phone number/u],
   ['eligibility',/اهلي|eligib/u]
  ].map(([field,pattern])=>({field,position:text.search(pattern)})).filter(item=>item.position!==-1)
   .sort((a,b)=>a.position-b.position).map(item=>item.field);
@@ -106,6 +114,21 @@ function typoService(text){
  return Object.keys(typoTerms).find(service=>words.some(word=>typoTerms[service].some(term=>oneEditApart(word,term))));
 }
 function assistantCase(text,service){
+ if(service==='identity'&&/ضاع|ضاعت|فقد|مفقود|lost/u.test(text)&&
+  /بعد.*(?:بدل بال|هويه بال|تجديد الهوي)|after.*(?:worn|renew)/u.test(text))return 'lost_after_worn';
+ if(service==='passport'&&/اضطراري|طارئ|emergency/u.test(text))return 'emergency';
+ if(['passport','identity'].includes(service)&&/لقاصر|تحت السن|underage|for a minor/u.test(text))return 'minor';
+ if(service==='birth'&&/متاخر|بعد الموعد|late registration/u.test(text))return 'late';
+ if(service==='license'&&/تحويل|استبدال رخصه اجنبيه|convert.*licen/u.test(text))return 'conversion';
+ if(service==='property'){
+  if(/ارث|ميراث|inherit/u.test(text))return 'inheritance';
+  if(/رهن|mortgage/u.test(text))return 'mortgage';
+  if(/افراز|subdivis/u.test(text))return 'subdivision';
+  if(/هبه|gift/u.test(text))return 'gift';
+  if(/بيع|نقل الملكيه|transfer|sale/u.test(text))return 'transfer';
+  if(/تسجيل اول|first registration/u.test(text))return 'first_registration';
+  if(/مستخرج|اخراج قيد|extract/u.test(text))return 'extract';
+ }
  if(/ضاع|ضياع|ضايع|ضيعت|فقد|فاقد|مفقود|lost|missing/u.test(text))return service==='birth'?'duplicate':'lost';
  if(/تالف|تلف|ممزع|damag/u.test(text))return 'damaged';
  if(/تصحيح|تعديل|صحح|correct|mismatch/u.test(text))return 'correction';
@@ -115,6 +138,29 @@ function assistantCase(text,service){
  if(service==='birth'&&/(?:تسجيل|اسجل|بسجل|نسجل|register).*(?:ميلاد|مولود|ولاده|birth)/u.test(text))return 'register';
  return 'none';
 }
+const assistantDocumentTypes={
+ palestinian_biometric_passport:/بيومتر|بايومتر|biometric/u,
+ jordanian_temporary_passport:/جواز (?:السفر )?اردني.*موقت|temporary jordanian passport/u,
+ egyptian_palestinian_travel_document:/وثيقه سفر مصري|egyptian travel document/u,
+ israeli_travel_document:/وثيقه مرور اسراي+لي|israeli travel document|laissez passer/u,
+ israeli_identity_card:/هويه (?:اسراي+لي|مقدسي)|تيعودات|teudat zehut/u,
+ palestinian_identity_card:/هويه فلسطيني|palestinian id/u,
+ palestinian_passport:/جواز (?:سفر )?(?:فلسطيني )?عادي|ordinary(?: palestinian)? passport/u,
+ israeli_driving_license:/رخصه (?:قياده )?اسراي+لي|israeli driving licen/u,
+ foreign_driving_license:/رخصه (?:قياده )?اجنبي|foreign driving licen/u,
+ israeli_vehicle_registration:/رخصه مركبه اسراي+لي|israeli vehicle registration/u,
+ israeli_land_record:/طابو اسراي+لي|israeli land record/u,
+ foreign_birth_certificate:/شهاده ميلاد اجنبي|foreign birth certificate/u,
+ palestinian_vehicle_registration:/رخص(?:ه|تي) (?:مركبه|سياره)|ترخيص (?:مركبه|سياره)|vehicle registration/u,
+ palestinian_driving_license:/رخص(?:ه|تي) (?:سواقه|قياده)|driving licen[cs]e/u
+};
+const assistantHostCountries={jordan:/الاردن|\bjordan\b/u,egypt:/مصر|\begypt\b/u,germany:/المانيا|\bgermany\b/u,
+ uk:/بريطانيا|المملكه المتحده|\bunited kingdom\b|\buk\b/u,usa:/امريكا|الولايات المتحده|\bunited states\b|\busa\b/u,
+ canada:/كندا|\bcanada\b/u,turkey:/تركيا|\bturkey\b/u,uae:/الامارات|\buae\b/u,saudi_arabia:/السعوديه|saudi arabia/u,
+ malaysia:/ماليزيا|\bmalaysia\b/u,france:/فرنسا|\bfrance\b/u};
+const assistantDestinations={jordan:'الأردن',egypt:'مصر',turkey:'تركيا'};
+const assistantLocalities={salfit:/سلفيت|\bsalfit\b/u,ramallah:/رام الله|\bramallah\b/u,nablus:/نابلس|\bnablus\b/u,
+ hebron:/الخليل|\bhebron\b/u,jenin:/جنين|\bjenin\b/u,bethlehem:/بيت لحم|\bbethlehem\b/u};
 const recoveryMatch=text=>[
  ['EXC-001',/(كل|جميع|عده) (اوراق|وراق|وثايق|وثائق)|multiple.*documents|all.*(?:documents|papers)|وثايق.*مفقوده/u],
  ['EXC-002',/(تلف|انحرق|تدمر).*(نزوح|حرب)|destroyed.*(?:war|displacement)/u],
@@ -122,7 +168,7 @@ const recoveryMatch=text=>[
 ].find(([,pattern])=>pattern.test(text))?.[0];
 function assistantRank(index,text,service,variant,scope,hint){
  const words=assistantWords(text);
- return index.map(({r,aliases})=>{
+ return index.map(({r,aliases,regional})=>{
   const v=recordVariant(r);
   let score=0;
   if(service!=='none'&&r.base===service)score+=8;
@@ -137,8 +183,8 @@ function assistantRank(index,text,service,variant,scope,hint){
   if(r.id==='PASS-005')score+=scope==='abroad'?9:-15;
   if(r.id==='PASS-003'&&scope==='abroad')score-=12;
   if(service!=='none'&&r.base!==service&&r.group!=='recovery')score-=12;
-  if(variant!=='none'&&v&&v!==variant)score-=9;
-  return {r,score};
+  if(variant!=='none'&&v&&v!==variant&&!(r.id==='VEH-003'&&variant==='damaged'))score-=9;
+  return {r,score,regional};
  }).sort((a,b)=>b.score-a.score);
 }
 function separateRequests(text){
@@ -148,7 +194,9 @@ function separateRequests(text){
  return clauses.length>1&&clauses.every(clause=>topics.some(([,pattern])=>pattern.test(clause)));
 }
 const clarificationChoices={
- jurisdiction:[['الضفة الغربية','West Bank'],['قطاع غزة','Gaza'],['خارج فلسطين','Abroad']],
+ jurisdiction:[['الضفة الغربية','West Bank'],['قطاع غزة','Gaza'],['القدس الشرقية','East Jerusalem'],['خارج فلسطين','Abroad']],
+ document_type:[['جواز فلسطيني','Palestinian passport'],['جواز أردني مؤقت','Temporary Jordanian passport'],
+  ['وثيقة مرور إسرائيلية','Israeli travel document'],['وثيقة سفر مصرية','Egyptian travel document']],
  identity:[['مفقودة','Lost'],['تالفة','Damaged'],['قديمة','Worn'],['تعديل البيانات','Change details'],['إصدار لأول مرة','First issuance']],
  passport:[['إصدار لأول مرة','First issuance'],['تجديد','Renewal'],['مفقود','Lost'],['تالف','Damaged'],['تعديل البيانات','Change details']],
  service:[['الهوية الشخصية','Identity card'],['جواز السفر','Passport'],['شهادة الميلاد','Birth certificate'],['رخصة القيادة','Driving licence']]
@@ -166,6 +214,7 @@ function shortScope(text){
  const answer=text.replace(/^(?:(?:قصدي|قصدت|يعني|i mean|in|في) )+/u,'');
  if(/^(?:ب?(?:قطاع )?غزه|gaza)$/u.test(answer))return 'gaza';
  if(/^(?:ب?(?:ال)?ضفه(?: الغربيه)?|(?:the )?west bank)$/u.test(answer))return 'west_bank';
+ if(/^(?:ب?القدس الشرقيه|east jerusalem)$/u.test(answer))return 'east_jerusalem';
  if(/^(?:خارج فلسطين|برا فلسطين|بالخارج|(?:ال)?سفاره|(?:ال)?بعثه|abroad|outside palestine|embassy)$/u.test(answer))return 'abroad';
  return undefined;
 }
@@ -175,21 +224,27 @@ export function retrieveAssistant(knowledge,{turns,context={},semantic={},lang='
  const text=assistantNormalize(turns.at(-1));
  const earlier=assistantNormalize(turns.at(-2));
  const focal=text.split(/ (?:بس|لكن|انما|but) /u).at(-1);
- const priorPending=['variant','jurisdiction','service','ambiguous'].includes(context.pending)?context.pending:null;
+ const priorPending=['variant','jurisdiction','document_type','service','ambiguous'].includes(context.pending)?context.pending:null;
  const selectingService=priorPending==='ambiguous'||priorPending==='service';
  const previousService=!selectingService&&context.service&&context.service!=='none'?context.service:undefined;
  const earlierService=!selectingService&&Object.keys(serviceTerms).find(service=>serviceTerms[service].test(earlier));
  const focalService=Object.keys(serviceTerms).find(service=>serviceTerms[service].test(focal));
- const explicitService=focalService||
+ const borderQuestion=/بقدر اسافر|بسمحولي|معبر|دخول (?:الاردن|مصر)|تاشيره|فيزا|crossing|border|visa/u.test(text);
+ const explicitService=(borderQuestion||priorPending==='document_type'&&context.service==='travel'?'travel':null)||focalService||
   Object.keys(serviceTerms).find(service=>serviceTerms[service].test(text))||(!previousService&&typoService(text));
  const activeService=previousService||earlierService;
- const explicitScope=shortScope(text)||assistantJurisdiction(text);
+ const explicitLocality=Object.keys(assistantLocalities).find(key=>assistantLocalities[key].test(text));
+ const localFiling=explicitLocality&&(priorPending==='jurisdiction'||
+  /(?:^| )(?:بقدم|اقدم|التقديم|قدم الطلب|apply|filing) (?:ب|في |in |at )?/u.test(text));
+ const country=Object.keys(assistantHostCountries).find(key=>assistantHostCountries[key].test(text)&&
+  (context.pending==='jurisdiction'||context.jurisdiction==='abroad'||/القنصلي|السفاره|مقيم|عايش|خارج فلسطين|apply in|living in/u.test(text)));
+ const explicitScope=shortScope(text)||assistantJurisdiction(text)||(country?'abroad':localFiling?'west_bank':null);
  const sameTopic=!explicitService||!activeService||explicitService===activeService;
  const scope=explicitScope||(sameTopic&&!selectingService?(context.jurisdiction||assistantJurisdiction(earlier)):undefined);
  const permissionIntent=/صور|ملف pdf|ocr|scan.*document/u.test(text)&&/فحص|تحلل|تقرا|scan|analy/u.test(text)?'analysis':
   /(?:اريد|جيب|اعرض|ورجيني|show).*(?:اختي|اخوي|ابني|زوجتي|اختك|sister|brother).*(?:بيانات|رقم)|(?:بيانات|رقم|معلومات).*(?:اختي|اخوي|زوجتي|sister|brother)/u.test(text)?'family_private':
   /تذكير|reminder|notification/u.test(text)?'reminders':
-  /جاهز|جاهزي|شو ناقصني|ايش ناقص|الوثايق الناقص|الوثائق الناقص|what am i missing|readiness|ready.*travel/u.test(text)?'readiness':
+  !borderQuestion&&/جاهز|جاهزي|شو ناقصني|ايش ناقص|الوثايق الناقص|الوثائق الناقص|what am i missing|readiness|ready.*travel/u.test(text)?'readiness':
   /شو المعاملات.*ما خلص|خططي|saved plans|my plans/u.test(text)?'plans':
   /الوثايق.*انتها|الوثائق.*تنتهي|expiring.*documents|expiry dates/u.test(text)?'expiry':
   /المحفظه|my wallet|وثايقي المسجله/u.test(text)?'wallet':null;
@@ -206,7 +261,7 @@ export function retrieveAssistant(knowledge,{turns,context={},semantic={},lang='
  const contextVariant=variantText!=='none'?variantText:canReuseVariant?
   (context.variant&&context.variant!=='none'?context.variant:assistantCase(earlier,service)):'none';
  const inferred=service==='birth'&&/شهاده ميلاد|birth certificate/u.test(text)?'first':'none';
- const variant=contextVariant==='none'&&sameTopic&&priorPending!=='variant'&&semantic.variant&&semantic.variant!=='none'?
+ const variant=service==='travel'&&borderQuestion?'entry':contextVariant==='none'&&sameTopic&&priorPending!=='variant'&&semantic.variant&&semantic.variant!=='none'?
   semantic.variant:contextVariant==='none'?inferred:contextVariant;
  const fields=requestedFields(text);
  const followUp=!explicitService&&variantText==='none';
@@ -215,30 +270,55 @@ export function retrieveAssistant(knowledge,{turns,context={},semantic={},lang='
  if(!fields.length&&semantic.intent==='fee')fields.push('fee');
  if(!fields.length&&semantic.intent==='duration')fields.push('duration');
  if(!fields.length&&semantic.intent==='requirements')fields.push('documents');
+ if(!fields.length&&Array.isArray(semantic.fields))fields.push(...semantic.fields);
  const ordinary=fields[0]==='fee'?'fee':fields[0]==='duration'?'duration':fields[0]==='documents'?'requirements':variant==='lost'?'lost':'procedure';
  const sameTravel=context.intent==='readiness'&&service==='travel'&&/اهم|next|priority/u.test(text);
  const intent=permissionIntent||(sameTravel?'readiness':null)||
   (['wallet','expiry','reminders','plans','readiness','analysis','family_private'].includes(semantic.intent)?semantic.intent:ordinary);
  const targetText=text.match(/(?:السفر الي |سفر الي |سافر الي |travel to |trip to )([\p{Letter}]+(?: [\p{Letter}]+)?)/u)?.[1];
- const target=service==='travel'&&targetText?targetText==='الاردن'?'الأردن':targetText:semantic.target||((followUp||service===previousService)?context.target:'')||'';
+ const destination=service==='travel'&&Object.keys(assistantDestinations).find(key=>
+  assistantHostCountries[key].test(targetText||text.replace(/\bfor\b/g,' ').replace(/(?:^| )لل(?=[\p{Letter}])/gu,' ال')));
+ const target=destination?assistantDestinations[destination]:service==='travel'&&targetText?targetText:
+  semantic.target||((followUp||service===previousService)?context.target:'')||'';
+ const planDate=turns.at(-1).match(/\b\d{4}-\d{2}-\d{2}\b/u)?.[0];
+ const currentCase=service==='passport'&&variant==='renew'?
+  /غير منتهي|لسه ساري|ساري المفعول|لسات[هو] ساري|still valid|unexpired/u.test(text)?'valid':
+  /(?:الجواز|جوازي|جواز(?: السفر)?) (?:منتهي|انته)|(?:منتهي|انتهى) (?:الصلاحيه|الجواز)|\bexpired\b/u.test(text)?'expired':
+  sameTopic&&['valid','expired'].includes(context.regionalCase)?context.regionalCase:'any':null;
+ const namedType=Object.keys(assistantDocumentTypes).find(key=>assistantDocumentTypes[key].test(text)&&
+  (!key.endsWith('_passport')||['passport','travel'].includes(service)))||
+  (service==='travel'&&/جواز فلسطيني|palestinian passport/u.test(text)?'palestinian_passport':null)||
+  (service==='license'&&scope==='east_jerusalem'&&/وثيقه اسراي+لي|israeli document/u.test(text)?'israeli_driving_license':null);
+ const documentType=namedType||(sameTopic?context.documentType:null)||semantic.documentType;
+ const locality=explicitLocality||(sameTopic&&(!explicitScope||scope===context.jurisdiction)?context.locality:null);
+ const hostCountry=scope==='abroad'?(country||(sameTopic?context.hostCountry:null)):null;
  const route={intent,service,variant,category:semantic.category||'none',query:semantic.query||'',target,
-  planDate:semantic.planDate||'',...(scope?{jurisdiction:scope}:{}),fields};
+  ...(documentType?{documentType}:{}),...(locality?{locality}:{}),...(hostCountry?{hostCountry}:{}),
+  ...(currentCase?{regionalCase:currentCase}:{}),
+  planDate:planDate&&Number.isFinite(Date.parse(planDate))&&new Date(planDate).toISOString().slice(0,10)===planDate?planDate:'',
+  ...(scope?{jurisdiction:scope}:{}),fields};
  const index=assistantIndexes.get(knowledge)||indexedRecords(knowledge);
  assistantIndexes.set(knowledge,index);
  const recovery=recoveryMatch(text)||(variant==='correction'&&/جواز/u.test(text)&&/هوي/u.test(text)?'EXC-005':null)||(service==='none'&&/ما معي الاصل|بدون الاصل|no originals/u.test(text)?'EXC-003':null)||(!explicitService&&followUp&&context.record?.startsWith('EXC-')?context.record:null);
  const hint=canReuseVariant&&(followUp||variantText===variant&&variant===context.variant&&service===previousService)?context.record:null;
  const ranked=assistantRank(index,text,service,variant,scope,recovery||hint);
  let record=index.find(({r})=>r.id===recovery)?.r;
- const compatible=ranked.filter(({r,score})=>score>=10&&
+ const compatible=ranked.filter(({r,score,regional})=>score>=10&&
+  (!regional||r.jurisdiction===scope)&&
+  (!r.documentType||r.documentType===documentType||!documentType&&r.documentType==='palestinian_biometric_passport')&&
+  (!r.regionalCase||r.jurisdiction===scope&&[currentCase,'any'].includes(r.regionalCase))&&
   (service==='none'?score>=12:r.base===service||r.id===hint)&&
   (variant==='none'||recordVariant(r)===variant||service==='license'&&r.id==='VEH-003'&&variant==='damaged')
  );
+ const regional=compatible.filter(({r})=>r.jurisdiction===scope&&r.variant===variant&&r.base===service);
+ if(!record)record=regional.find(({r})=>r.regionalCase&&r.regionalCase===currentCase)?.r||
+  regional.find(({r})=>!r.regionalCase||r.regionalCase==='any')?.r;
  if(!record&&hint&&!compatible.some(({r})=>r.id!==hint&&r.jurisdiction===scope&&r.base===service&&recordVariant(r)===variant)&&compatible.some(({r})=>r.id===hint)&&!(hint==='PASS-003'&&scope==='abroad')&&!(hint==='PASS-005'&&scope&&scope!=='abroad'))
   record=index.find(({r})=>r.id===hint)?.r;
  if(!record&&compatible.length&&compatible[0].score>(compatible[1]?.score??0))record=compatible[0].r;
  if(variant==='renew'&&service==='identity'&&!/بالي|قديم|worn/u.test(text)&&slot!=='renew'&&!hint)record=null;
  if(service==='passport'&&scope==='abroad'&&variant==='lost')record=index.find(({r})=>r.id==='PASS-005')?.r;
- if(record){route.record=record.id;route.service=record.base;route.variant=recordVariant(record)||variant;}
+ if(record){route.record=record.id;route.service=record.base;route.variant=variant==='none'?recordVariant(record)||variant:variant;}
  const local=['wallet','expiry','reminders','plans','readiness','family_private','analysis'].includes(intent);
  const independent=!recovery&&separateRequests(text);
  if(independent&&!local){
@@ -248,10 +328,13 @@ export function retrieveAssistant(knowledge,{turns,context={},semantic={},lang='
   route.variant='none';
   record=null;
  }
- const needsVariant=!record&&['identity','passport'].includes(service);
- const askScope=Boolean(record&&!assistantScopes.includes(scope)&&record.group!=='recovery'&&record.id!=='LAND-003');
+ const needsVariant=!record&&(['identity','passport'].includes(service)&&variant==='none'||
+  service==='identity'&&variant==='renew'&&documentType!=='israeli_identity_card');
+ const askScope=Boolean(!needsVariant&&!assistantScopes.includes(scope)&&
+  (record?record.group!=='recovery'&&record.id!=='LAND-003':service!=='none'&&service!=='other'));
+ const needsTravelDocument=Boolean(!askScope&&service==='travel'&&variant==='entry'&&!documentType);
  const pending=local?null:independent||priorPending==='ambiguous'&&!explicitService?'ambiguous':
-  needsVariant?'variant':askScope?'jurisdiction':!record?'service':null;
+  needsVariant?'variant':askScope?'jurisdiction':needsTravelDocument?'document_type':!record&&service==='none'?'service':null;
  if(pending)route.pending=pending;
  if(pending==='variant')route.variant='none';
  const scopeNames=scopeLabels[scope];
@@ -267,9 +350,12 @@ export function retrieveAssistant(knowledge,{turns,context={},semantic={},lang='
     service==='identity'?
      t('هل الهوية قديمة أو تالفة، أم مفقودة، أم تريد تعديل بياناتها أو إصدارها لأول مرة؟','Is the card worn, damaged, or lost? Do you want to correct the details or apply for your first card?'):
      t('هل تريد إصدار جواز لأول مرة، تجديده، استبدال جواز مفقود أو تالف، أم تعديل بياناته؟','Is this a first passport, renewal, lost or damaged replacement, or correction?'),
-  jurisdiction:repeated?
+  jurisdiction:service==='travel'?
+   t('من وين رح تسافر؟ معرفة مكان الانطلاق بتساعدنا نراجع شروط الدخول والمسار المناسب لوثيقة سفرك.','Where will you travel from? The departure region helps narrow down the route and entry checks for your travel document.'):
+   repeated?
    t('اختار مكان التقديم من الخيارات حتى أقدر أراجع المعلومات الخاصة بمنطقتك.','Choose where you will apply so I can check information for that jurisdiction.'):
-   t('وين رح تقدّم المعاملة: بالضفة الغربية، بقطاع غزة، أو عبر بعثة فلسطينية بالخارج؟','Where will you apply: the West Bank, Gaza, or through a Palestinian mission abroad?'),
+   t('وين رح تقدّم المعاملة: بالضفة الغربية، بقطاع غزة، بالقدس الشرقية، أو خارج فلسطين؟','Where will you apply: the West Bank, Gaza, East Jerusalem, or abroad?'),
+  document_type:t('أي نوع وثيقة سفر رح تستخدم؟ الاختيار بيساعدني أتحقق من شروط الدخول المناسبة.','Which type of travel document will you use? This determines which entry rules apply.'),
   service:repeated?t('اكتب اسم الوثيقة أو اختار واحدة من الخيارات.','Type the document name or pick an option.'):
    t('أي وثيقة أو معاملة بتقصد؟','Which document or service do you mean?')
  };
@@ -294,10 +380,12 @@ function officialAssistantUrl(value){
 export function validateAssistantKnowledge(knowledge){
  const ids=new Set();
  const bilingual=value=>Array.isArray(value)&&value.length===2&&value.every(text=>typeof text==='string'&&text.trim());
- for(const r of knowledge.readiness.catalog){
+ if(knowledge.readiness.catalog.length!==knowledge.readiness.researchRecords)throw Error('Catalog count mismatch');
+ for(const r of [...knowledge.readiness.catalog,...(knowledge.assistantRegional||[])]){
   if(!/^[A-Z]+-\d{3}$/.test(r.id)||ids.has(r.id)||!bilingual(r.title)||!bilingual(r.description)||
    !Array.isArray(r.aliases)||!r.aliases.every(x=>typeof x==='string')||![...assistantScopes,'unknown'].includes(r.jurisdiction)||
    !r.source||!officialAssistantUrl(r.source.url)||!/^\d{4}-\d{2}-\d{2}$/.test(r.source.checkedAt))throw Error('Invalid catalog record '+r.id);
+  if(r.regionalCase&&!['valid','expired','any'].includes(r.regionalCase))throw Error('Invalid regional case '+r.id);
   ids.add(r.id);
   const legalIds=new Set();
   for(const claim of r.generalLegal||[]){
@@ -317,9 +405,9 @@ export function validateAssistantKnowledge(knowledge){
    if(field==='fee'&&(!Number.isFinite(x.value.amount)||x.value.amount<0||!['JOD','ILS','USD'].includes(x.value.currency)||x.value.scope!==r.jurisdiction))
     throw Error('Invalid scoped fee '+r.id);
    if(field==='documents'&&(!Array.isArray(x.value)||x.value.some(d=>!d.id||!bilingual(d.label))))throw Error('Invalid required document '+r.id);
+   if(x.references?.some(url=>!officialAssistantUrl(url)))throw Error('Invalid official reference '+r.id);
   }
  }
- if(ids.size!==knowledge.readiness.researchRecords)throw Error('Catalog count mismatch');
 }
 function sourceAuthority(url){
  const host=new URL(url).hostname;
@@ -328,6 +416,7 @@ function sourceAuthority(url){
  if(/(?:^|\.)mofa\.(?:pna|gov)\.ps$/.test(host))return assistantAuthorities.foreign;
  if(/(?:^|\.)mot\.(?:pna|gov)\.ps$/.test(host))return ['وزارة النقل والمواصلات الفلسطينية','Palestinian Ministry of Transport'];
  if(/(?:^|\.)police\.(?:pna|gov)\.ps$/.test(host))return ['الشرطة الفلسطينية','Palestinian Police'];
+ if(host==='palestinecabinet.gov.ps'||host==='www.palestinecabinet.gov.ps')return ['الأمانة العامة لمجلس الوزراء الفلسطيني','Palestinian Cabinet Secretariat'];
  if(host==='eportal.gov.ps')return assistantAuthorities.portal;
  return [host,host];
 }
@@ -346,18 +435,18 @@ const recoverySteps={
  ['تواصل مع الجهتين المصدرتين لمعرفة مسار التصحيح.','Ask the issuing authorities which correction procedure applies.']
  ]
 };
-export function composeRetrieved({route,record,clarification,askScope,clarificationOptions=[]},lang){
+export function composeRetrieved({route,record,clarification,askScope,clarificationOptions=[]},lang,{hybrid=false}={}){
  const t=(ar,en)=>lang==='ar'?ar:en;
  const pick=value=>Array.isArray(value)?t(...value):String(value??'');
- const blocks=[], sources=[], evidence=[];
+ const blocks=[], sources=[], evidence=[], gaps=[];
  const add=(text,type='text',claim)=>{if(text)blocks.push({type,text,...(claim?{claim}:{})});};
- const finish=extra=>({route,blocks,sources,requiredCategories:[],evidence,
+ const finish=extra=>({route,blocks,sources,requiredCategories:[],evidence,...(hybrid?{gaps}:{}),
   ...(clarificationOptions.length?{clarificationOptions}:{}),...extra});
  if(['readiness','wallet','expiry','reminders','plans'].includes(route.intent))return finish();
  if(route.intent==='family_private'){add(t('سجلات العائلة محجوبة عن المساعد. بقدر أساعدك بالإجراءات العامة.','Family records are unavailable to the assistant. I can explain public procedures.'));return finish();}
  if(route.intent==='analysis'){add(t('فحص الصور وملفات PDF غير متصل. تقدر تراجع التفاصيل اللي سجّلتها بالمحفظة.','Image and PDF analysis is unavailable. You can review recorded details in the wallet.'));return finish();}
  if(clarification&&!askScope){add(clarification);return finish();}
- if(!record)return finish();
+ if(!record){add(clarification);return finish();}
  const title=pick(record.title);
  const scope=scopeLabels[route.jurisdiction]?pick(scopeLabels[route.jurisdiction]):'';
  const sameScope=assistantScopes.includes(route.jurisdiction)&&record.jurisdiction===route.jurisdiction;
@@ -378,7 +467,7 @@ export function composeRetrieved({route,record,clarification,askScope,clarificat
    return;
   }
   const authority=pick(sourceAuthority(url));
-  sources.push({url,title:authority+' · '+title,authority,verifiedAt,fields:field?[field]:[]});
+  sources.push({url,title:authority+' · '+title,authority,verifiedAt,fields:field?[field]:[],origin:'catalog'});
  };
  const topics=route.fields.length?route.fields:null;
  const legal=(record.generalLegal||[]).filter(claim=>
@@ -393,7 +482,7 @@ export function composeRetrieved({route,record,clarification,askScope,clarificat
    let citation=sources.find(s=>s.url===source.url);
    if(!citation){
     citation={url:source.url,title:pick(source.title),authority:pick(source.authority),
-     verifiedAt:source.checkedAt,fields:[],articles:[]};
+     verifiedAt:source.checkedAt,fields:[],articles:[],origin:'catalog'};
     sources.push(citation);
    }
    citation.fields.push(claim.id);
@@ -405,11 +494,12 @@ export function composeRetrieved({route,record,clarification,askScope,clarificat
   for(const citation of sources)if(citation.articles){
    citation.title+=' · '+t('المادة','Art.')+' '+citation.articles.join('، ');
   }
-  add(t('هذه الأحكام لا تؤكد توفر الخدمة أو الرسوم أو طريقة التقديم في مكانك اليوم.',
+  if(!hybrid)add(t('هذه الأحكام لا تؤكد توفر الخدمة أو الرسوم أو طريقة التقديم في مكانك اليوم.',
    'These provisions do not confirm current service availability, fees, or how to file locally.'),'warning');
  }
  if(askScope){add(clarification);return finish();}
- const fields=route.fields.length?route.fields:record.group==='recovery'?[]:['authority','location','documents','steps'];
+ const fields=route.fields.length?route.fields:record.group==='recovery'?[]:
+  hybrid?['authority','contact','location','documents','steps','application']:['authority','location','documents','steps'];
  const missing=[];
  for(const field of fields){
   const item=verified(field);
@@ -418,18 +508,24 @@ export function composeRetrieved({route,record,clarification,askScope,clarificat
    continue;
   }
   cite(item.source,field,item);
+  for(const ref of item.references||[])cite(ref,field,item);
   const label=pick(assistantFields[field]);
   const fee=item.value;
-  const lines=field==='documents'?item.value.map(d=>pick(d.label)+(d.when?t(' (بحسب الحالة)',' (if applicable)'):'')):
+  const lines=field==='documents'?item.value.map(d=>pick(d.label)+(d.when?
+   ' ('+(Array.isArray(d.when)?pick(d.when):t('بحسب الحالة','if applicable'))+')':'')):
    field==='fee'?[String(fee.amount)+' '+(fee.currency==='JOD'?t('دينار أردني','JOD'):fee.currency)]:
-   [pick(item.value)];
-  evidence.push({id:field,scope:'procedure',label,lines});
+   field==='steps'?pick(item.value).split(/\n+/u).map(line=>line.trim()).filter(Boolean):[pick(item.value)];
+  evidence.push({id:field,scope:field==='authority'&&!sameScope?'general_authority':'procedure',label,lines,checkedAt:item.checkedAt||record.source.checkedAt,
+   ...(item.scopeNote?{scopeNote:item.scopeNote}:{}),...(field==='fee'&&!item.scopeNote?{scopeNote:t(
+    'القيمة منشورة في المرجع لهذا الإجراء. أكّد تعرفة اليوم مع الجهة المختصة قبل الدفع.',
+    'The reference lists this amount for the stated procedure. Confirm the current fee with the authority before paying.')}:{})});
   if(field==='documents'||field==='steps'){
    add(label,'heading',field);lines.forEach(line=>add(line,field==='steps'?'step':'bullet',field));
   }else add(label+' · '+lines[0],field==='fee'?'fee':'text',field);
  }
  if(evidence.some(claim=>claim.scope==='procedure')&&sameScope&&scope)add(t('نطاق المعلومات الموثقة: '+scope+'.','Verified information applies to '+scope+'.'));
- if(missing.length){
+ gaps.push(...missing);
+ if(missing.length&&!hybrid){
   const unknown=missing.filter(x=>!x.conflict).map(x=>pick(assistantFields[x.field]));
   const conflicting=missing.filter(x=>x.conflict).map(x=>pick(assistantFields[x.field]));
   if(unknown.length)add(t('المعلومة غير مؤكدة'+(scope?' ضمن نطاق '+scope:'')+': '+unknown.join('، ')+'.','Unconfirmed'+(scope?' for '+scope:'')+': '+unknown.join(', ')+'.'),'warning');
@@ -451,6 +547,7 @@ export function composeRetrieved({route,record,clarification,askScope,clarificat
  // Cite every displayed claim, including optional card fields, and merge fields
  // that share a source so the same link is listed only once.
  const cardField=field=>{
+  if(hybrid)return null;
   if(fields.includes(field))return null;
   const item=verified(field);
   if(!item)return null;

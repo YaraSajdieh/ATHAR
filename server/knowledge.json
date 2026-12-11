@@ -292,7 +292,7 @@
     "portal": "https://eportal.gov.ps/"
   },
   "readiness": {
-    "version": "2026-12-10.2",
+    "version": "2026-12-10.3",
     "researchRecords": 30,
     "catalog": [
       {
@@ -3807,5 +3807,1842 @@
         ]
       }
     ]
-  }
+  },
+  "assistantRegional": [
+    {
+      "id": "PASS-091",
+      "base": "passport",
+      "group": "passport",
+      "variant": "renew",
+      "kind": "official",
+      "title": [
+        "تجديد جواز سفر في الضفة الغربية",
+        "Renew a passport in the West Bank"
+      ],
+      "aliases": [
+        "تجديد جواز سفر",
+        "جدد جوازي",
+        "passport renewal"
+      ],
+      "description": [
+        "تجديد جواز سفر في الضفة الغربية",
+        "Renew a passport in the West Bank"
+      ],
+      "status": "verified",
+      "jurisdiction": "west_bank",
+      "applicantTypes": [
+        "self",
+        "family",
+        "minor"
+      ],
+      "source": {
+        "url": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/93",
+        "title": [
+          "تجديد جواز سفر في الضفة الغربية",
+          "Renew a passport in the West Bank"
+        ],
+        "checkedAt": "2026-12-10",
+        "publishedAt": null,
+        "jurisdiction": "west_bank"
+      },
+      "fields": {
+        "authority": {
+          "status": "verified",
+          "value": [
+            "وزارة الداخلية الفلسطينية، الإدارة العامة للجوازات والجنسية",
+            "Palestinian Ministry of Interior, General Directorate of Passports and Nationality"
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/93",
+          "checkedAt": "2026-12-10",
+          "references": [
+            "https://www.palestinecabinet.gov.ps/portal/GovService/Details/92"
+          ]
+        },
+        "location": {
+          "status": "verified",
+          "value": [
+            "موظف استقبال الجوازات في مديرية وزارة الداخلية في محافظتك بالضفة الغربية. للاستفسار: الإدارة العامة للجوازات والجنسية، ‎02-2946540 أو info@moi.pna.ps.",
+            "Apply at the passport reception desk of the Ministry of Interior directorate in your West Bank governorate. The official guide lists 02-2946540 and info@moi.pna.ps for enquiries."
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/93",
+          "checkedAt": "2026-12-10",
+          "references": [
+            "https://www.palestinecabinet.gov.ps/portal/GovService/Details/92"
+          ],
+          "scopeNote": [
+            "من دليل الجواز العادي المنشور، ويخص هذا الدليل فقط.",
+            "Taken from the published ordinary-passport guide and limited to that guide."
+          ]
+        },
+        "documents": {
+          "status": "verified",
+          "value": [
+            {
+              "id": "service-form",
+              "label": [
+                "نموذج الخدمة من مكتب الخدمات (كتبة العرائض)",
+                "Application form from the service office (petition writers)"
+              ],
+              "category": null,
+              "when": null,
+              "owner": "applicant"
+            },
+            {
+              "id": "blue-photos",
+              "label": [
+                "أربع صور شخصية بخلفية زرقاء",
+                "Four personal photos with blue backgrounds"
+              ],
+              "category": null,
+              "when": null,
+              "owner": "applicant"
+            },
+            {
+              "id": "occupation",
+              "label": [
+                "إثبات المهنة",
+                "Proof of occupation"
+              ],
+              "category": null,
+              "when": null,
+              "owner": "applicant"
+            },
+            {
+              "id": "guardian-consent",
+              "label": [
+                "لمن دون 18 سنة: إقرار موافقة ولي الأمر، أو مستند الموافقة المناسب من الخيارات المحددة في الدليل حسب الحالة",
+                "Under 18: guardian consent or the applicable alternative approval listed in the guide"
+              ],
+              "category": null,
+              "when": "minor",
+              "owner": "supporter"
+            }
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/93",
+          "checkedAt": "2026-12-10",
+          "references": [
+            "https://www.palestinecabinet.gov.ps/portal/GovService/Details/92"
+          ],
+          "scopeNote": [
+            "من دليل الجواز العادي المنشور، ويخص هذا الدليل فقط.",
+            "Taken from the published ordinary-passport guide and limited to that guide."
+          ]
+        },
+        "fee": {
+          "status": "partially_verified",
+          "value": {
+            "amount": 35,
+            "currency": "JOD",
+            "scope": "west_bank"
+          },
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/93",
+          "checkedAt": "2026-12-10",
+          "references": [
+            "https://www.palestinecabinet.gov.ps/portal/GovService/Details/92"
+          ],
+          "scopeNote": [
+            "قيمة منشورة في دليل الجواز العادي. لا يؤكد هذا الدليل رسوم الجواز البيومتري أو الرسوم الحالية.",
+            "Listed in the ordinary-passport guide. This does not confirm today’s fee or the biometric passport fee."
+          ]
+        },
+        "steps": {
+          "status": "verified",
+          "value": [
+            "عبّئ الطلب لدى مكتب الخدمات وأرفق الوثائق والطوابع. قدّم الطلب للموظف المختص. استلم الجواز من المديرية بعد إشعارك وقدّم وصل المعاملة.",
+            "Complete the application at the service office and attach the documents and stamps. Submit the application to the passport desk. Collect the passport from the directorate after notification and present the receipt."
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/93",
+          "checkedAt": "2026-12-10",
+          "references": [
+            "https://www.palestinecabinet.gov.ps/portal/GovService/Details/92"
+          ],
+          "scopeNote": [
+            "من دليل الجواز العادي المنشور، ويخص هذا الدليل فقط.",
+            "Taken from the published ordinary-passport guide and limited to that guide."
+          ]
+        },
+        "application": {
+          "status": "verified",
+          "value": [
+            "يذكر الدليل الحضور إلى مركز الخدمة لتقديم الطلب.",
+            "The guide lists in-person application at the service centre."
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/93",
+          "checkedAt": "2026-12-10",
+          "references": [
+            "https://www.palestinecabinet.gov.ps/portal/GovService/Details/92"
+          ],
+          "scopeNote": [
+            "من دليل الجواز العادي المنشور، ويخص هذا الدليل فقط.",
+            "Taken from the published ordinary-passport guide and limited to that guide."
+          ]
+        },
+        "duration": {
+          "status": "unavailable",
+          "value": null
+        },
+        "eligibility": {
+          "status": "verified",
+          "value": [
+            "الدليل يفصل بين تجديد جواز ساري المفعول وإصدار بدل منتهي. المتطلبات المذكورة هنا مشتركة بين المسارين. للتجديد قبل انتهاء الجواز، راجع أيضاً متطلبات إلغاء الجواز السابق.",
+            "The guide distinguishes renewing a valid passport from replacing an expired one. The requirements listed here are shared by both. When renewing a valid passport, also check the requirements for cancelling the previous passport."
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/93",
+          "checkedAt": "2026-12-10",
+          "references": [
+            "https://www.palestinecabinet.gov.ps/portal/GovService/Details/92"
+          ],
+          "scopeNote": [
+            "من دليل الجواز العادي المنشور، ويخص هذا الدليل فقط.",
+            "Taken from the published ordinary-passport guide and limited to that guide."
+          ]
+        },
+        "online": {
+          "status": "unavailable",
+          "value": null
+        },
+        "alternatives": {
+          "status": "unavailable",
+          "value": null
+        }
+      },
+      "generalLegal": [],
+      "regionalCase": "any",
+      "contact": {
+        "phone": "02-2946540",
+        "email": "info@moi.pna.ps"
+      },
+      "documentType": "palestinian_passport",
+      "guideStatus": "published_ordinary_guide"
+    },
+    {
+      "id": "PASS-092",
+      "base": "passport",
+      "group": "passport",
+      "variant": "renew",
+      "kind": "official",
+      "title": [
+        "تجديد جواز سفر ساري المفعول في الضفة الغربية",
+        "Renew a valid passport in the West Bank"
+      ],
+      "aliases": [
+        "جوازي لسه ساري",
+        "valid passport renewal"
+      ],
+      "description": [
+        "تجديد جواز سفر ساري المفعول في الضفة الغربية",
+        "Renew a valid passport in the West Bank"
+      ],
+      "status": "verified",
+      "jurisdiction": "west_bank",
+      "applicantTypes": [
+        "self",
+        "family",
+        "minor"
+      ],
+      "source": {
+        "url": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/92",
+        "title": [
+          "تجديد جواز سفر ساري المفعول في الضفة الغربية",
+          "Renew a valid passport in the West Bank"
+        ],
+        "checkedAt": "2026-12-10",
+        "publishedAt": null,
+        "jurisdiction": "west_bank"
+      },
+      "fields": {
+        "authority": {
+          "status": "verified",
+          "value": [
+            "وزارة الداخلية الفلسطينية، الإدارة العامة للجوازات والجنسية",
+            "Palestinian Ministry of Interior, General Directorate of Passports and Nationality"
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/92",
+          "checkedAt": "2026-12-10"
+        },
+        "location": {
+          "status": "verified",
+          "value": [
+            "موظف استقبال الجوازات في مديرية وزارة الداخلية في محافظتك بالضفة الغربية. للاستفسار: الإدارة العامة للجوازات والجنسية، ‎02-2946540 أو info@moi.pna.ps.",
+            "Apply at the passport reception desk of the Ministry of Interior directorate in your West Bank governorate. The official guide lists 02-2946540 and info@moi.pna.ps for enquiries."
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/92",
+          "checkedAt": "2026-12-10",
+          "scopeNote": [
+            "من دليل الجواز العادي المنشور، ويخص هذا الدليل فقط.",
+            "Taken from the published ordinary-passport guide and limited to that guide."
+          ]
+        },
+        "documents": {
+          "status": "verified",
+          "value": [
+            {
+              "id": "service-form",
+              "label": [
+                "نموذج الخدمة من مكتب الخدمات (كتبة العرائض)",
+                "Application form from the service office (petition writers)"
+              ],
+              "category": null,
+              "when": null,
+              "owner": "applicant"
+            },
+            {
+              "id": "blue-photos",
+              "label": [
+                "أربع صور شخصية بخلفية زرقاء",
+                "Four personal photos with blue backgrounds"
+              ],
+              "category": null,
+              "when": null,
+              "owner": "applicant"
+            },
+            {
+              "id": "occupation",
+              "label": [
+                "إثبات المهنة",
+                "Proof of occupation"
+              ],
+              "category": null,
+              "when": null,
+              "owner": "applicant"
+            },
+            {
+              "id": "guardian-consent",
+              "label": [
+                "لمن دون 18 سنة: إقرار موافقة ولي الأمر، أو مستند الموافقة المناسب من الخيارات المحددة في الدليل حسب الحالة",
+                "Under 18: guardian consent or the applicable alternative approval listed in the guide"
+              ],
+              "category": null,
+              "when": "minor",
+              "owner": "supporter"
+            },
+            {
+              "id": "previous-passport",
+              "label": [
+                "جواز السفر السابق لإلغائه",
+                "Previous passport for cancellation"
+              ],
+              "category": "passport",
+              "when": null,
+              "owner": "applicant"
+            },
+            {
+              "id": "valid-over-six-months",
+              "label": [
+                "إذا بقي على صلاحيته أكثر من ستة أشهر، يطلب الدليل شرحاً خطياً لسبب التجديد وموافقة مدير الجوازات أو مدير عام الجوازات",
+                "With more than six months of validity remaining, the guide requires a written reason for renewal and approval from the passports director or director general"
+              ],
+              "category": null,
+              "when": "validOverSixMonths",
+              "owner": "applicant"
+            }
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/92",
+          "checkedAt": "2026-12-10",
+          "scopeNote": [
+            "من دليل الجواز العادي المنشور، ويخص هذا الدليل فقط.",
+            "Taken from the published ordinary-passport guide and limited to that guide."
+          ]
+        },
+        "fee": {
+          "status": "partially_verified",
+          "value": {
+            "amount": 35,
+            "currency": "JOD",
+            "scope": "west_bank"
+          },
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/92",
+          "checkedAt": "2026-12-10",
+          "scopeNote": [
+            "قيمة منشورة في دليل الجواز العادي. لا يؤكد هذا الدليل رسوم الجواز البيومتري أو الرسوم الحالية.",
+            "Listed in the ordinary-passport guide. This does not confirm today’s fee or the biometric passport fee."
+          ]
+        },
+        "steps": {
+          "status": "verified",
+          "value": [
+            "عبّئ الطلب لدى مكتب الخدمات وأرفق الوثائق والطوابع. قدّم الطلب للموظف المختص. استلم الجواز من المديرية بعد إشعارك وقدّم وصل المعاملة.",
+            "Complete the application at the service office and attach the documents and stamps. Submit the application to the passport desk. Collect the passport from the directorate after notification and present the receipt."
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/92",
+          "checkedAt": "2026-12-10",
+          "scopeNote": [
+            "من دليل الجواز العادي المنشور، ويخص هذا الدليل فقط.",
+            "Taken from the published ordinary-passport guide and limited to that guide."
+          ]
+        },
+        "application": {
+          "status": "verified",
+          "value": [
+            "يذكر الدليل الحضور إلى مركز الخدمة لتقديم الطلب.",
+            "The guide lists in-person application at the service centre."
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/92",
+          "checkedAt": "2026-12-10",
+          "scopeNote": [
+            "من دليل الجواز العادي المنشور، ويخص هذا الدليل فقط.",
+            "Taken from the published ordinary-passport guide and limited to that guide."
+          ]
+        },
+        "duration": {
+          "status": "unavailable",
+          "value": null
+        },
+        "eligibility": {
+          "status": "verified",
+          "value": [
+            "جواز سفر ما زال ساري المفعول وسبب للتجديد.",
+            "A currently valid passport and a reason for renewal."
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/92",
+          "checkedAt": "2026-12-10",
+          "scopeNote": [
+            "من دليل الجواز العادي المنشور، ويخص هذا الدليل فقط.",
+            "Taken from the published ordinary-passport guide and limited to that guide."
+          ]
+        },
+        "online": {
+          "status": "unavailable",
+          "value": null
+        },
+        "alternatives": {
+          "status": "unavailable",
+          "value": null
+        }
+      },
+      "generalLegal": [],
+      "regionalCase": "valid",
+      "contact": {
+        "phone": "02-2946540",
+        "email": "info@moi.pna.ps"
+      },
+      "documentType": "palestinian_passport",
+      "guideStatus": "published_ordinary_guide"
+    },
+    {
+      "id": "PASS-093",
+      "base": "passport",
+      "group": "passport",
+      "variant": "renew",
+      "kind": "official",
+      "title": [
+        "إصدار جواز سفر بدل منتهي في الضفة الغربية",
+        "Replace an expired passport in the West Bank"
+      ],
+      "aliases": [
+        "جوازي منتهي",
+        "expired passport renewal"
+      ],
+      "description": [
+        "إصدار جواز سفر بدل منتهي في الضفة الغربية",
+        "Replace an expired passport in the West Bank"
+      ],
+      "status": "verified",
+      "jurisdiction": "west_bank",
+      "applicantTypes": [
+        "self",
+        "family",
+        "minor"
+      ],
+      "source": {
+        "url": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/93",
+        "title": [
+          "إصدار جواز سفر بدل منتهي في الضفة الغربية",
+          "Replace an expired passport in the West Bank"
+        ],
+        "checkedAt": "2026-12-10",
+        "publishedAt": null,
+        "jurisdiction": "west_bank"
+      },
+      "fields": {
+        "authority": {
+          "status": "verified",
+          "value": [
+            "وزارة الداخلية الفلسطينية، الإدارة العامة للجوازات والجنسية",
+            "Palestinian Ministry of Interior, General Directorate of Passports and Nationality"
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/93",
+          "checkedAt": "2026-12-10"
+        },
+        "location": {
+          "status": "verified",
+          "value": [
+            "موظف استقبال الجوازات في مديرية وزارة الداخلية في محافظتك بالضفة الغربية. للاستفسار: الإدارة العامة للجوازات والجنسية، ‎02-2946540 أو info@moi.pna.ps.",
+            "Apply at the passport reception desk of the Ministry of Interior directorate in your West Bank governorate. The official guide lists 02-2946540 and info@moi.pna.ps for enquiries."
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/93",
+          "checkedAt": "2026-12-10",
+          "scopeNote": [
+            "من دليل الجواز العادي المنشور، ويخص هذا الدليل فقط.",
+            "Taken from the published ordinary-passport guide and limited to that guide."
+          ]
+        },
+        "documents": {
+          "status": "verified",
+          "value": [
+            {
+              "id": "service-form",
+              "label": [
+                "نموذج الخدمة من مكتب الخدمات (كتبة العرائض)",
+                "Application form from the service office (petition writers)"
+              ],
+              "category": null,
+              "when": null,
+              "owner": "applicant"
+            },
+            {
+              "id": "blue-photos",
+              "label": [
+                "أربع صور شخصية بخلفية زرقاء",
+                "Four personal photos with blue backgrounds"
+              ],
+              "category": null,
+              "when": null,
+              "owner": "applicant"
+            },
+            {
+              "id": "occupation",
+              "label": [
+                "إثبات المهنة",
+                "Proof of occupation"
+              ],
+              "category": null,
+              "when": null,
+              "owner": "applicant"
+            },
+            {
+              "id": "guardian-consent",
+              "label": [
+                "لمن دون 18 سنة: إقرار موافقة ولي الأمر، أو مستند الموافقة المناسب من الخيارات المحددة في الدليل حسب الحالة",
+                "Under 18: guardian consent or the applicable alternative approval listed in the guide"
+              ],
+              "category": null,
+              "when": "minor",
+              "owner": "supporter"
+            }
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/93",
+          "checkedAt": "2026-12-10",
+          "scopeNote": [
+            "من دليل الجواز العادي المنشور، ويخص هذا الدليل فقط.",
+            "Taken from the published ordinary-passport guide and limited to that guide."
+          ]
+        },
+        "fee": {
+          "status": "partially_verified",
+          "value": {
+            "amount": 35,
+            "currency": "JOD",
+            "scope": "west_bank"
+          },
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/93",
+          "checkedAt": "2026-12-10",
+          "scopeNote": [
+            "قيمة منشورة في دليل الجواز العادي. لا يؤكد هذا الدليل رسوم الجواز البيومتري أو الرسوم الحالية.",
+            "Listed in the ordinary-passport guide. This does not confirm today’s fee or the biometric passport fee."
+          ]
+        },
+        "steps": {
+          "status": "verified",
+          "value": [
+            "عبّئ الطلب لدى مكتب الخدمات وأرفق الوثائق والطوابع. قدّم الطلب للموظف المختص. استلم الجواز من المديرية بعد إشعارك وقدّم وصل المعاملة.",
+            "Complete the application at the service office and attach the documents and stamps. Submit the application to the passport desk. Collect the passport from the directorate after notification and present the receipt."
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/93",
+          "checkedAt": "2026-12-10",
+          "scopeNote": [
+            "من دليل الجواز العادي المنشور، ويخص هذا الدليل فقط.",
+            "Taken from the published ordinary-passport guide and limited to that guide."
+          ]
+        },
+        "application": {
+          "status": "verified",
+          "value": [
+            "يذكر الدليل الحضور إلى مركز الخدمة لتقديم الطلب.",
+            "The guide lists in-person application at the service centre."
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/93",
+          "checkedAt": "2026-12-10",
+          "scopeNote": [
+            "من دليل الجواز العادي المنشور، ويخص هذا الدليل فقط.",
+            "Taken from the published ordinary-passport guide and limited to that guide."
+          ]
+        },
+        "duration": {
+          "status": "unavailable",
+          "value": null
+        },
+        "eligibility": {
+          "status": "verified",
+          "value": [
+            "يخص الدليل إصدار جواز بدل جواز منتهي الصلاحية.",
+            "This guide applies to replacement of an expired passport."
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/93",
+          "checkedAt": "2026-12-10",
+          "scopeNote": [
+            "من دليل الجواز العادي المنشور، ويخص هذا الدليل فقط.",
+            "Taken from the published ordinary-passport guide and limited to that guide."
+          ]
+        },
+        "online": {
+          "status": "unavailable",
+          "value": null
+        },
+        "alternatives": {
+          "status": "unavailable",
+          "value": null
+        }
+      },
+      "generalLegal": [],
+      "regionalCase": "expired",
+      "contact": {
+        "phone": "02-2946540",
+        "email": "info@moi.pna.ps"
+      },
+      "documentType": "palestinian_passport",
+      "guideStatus": "published_ordinary_guide"
+    },
+    {
+      "id": "PASS-090",
+      "base": "passport",
+      "group": "passport",
+      "variant": "first",
+      "kind": "official",
+      "title": [
+        "إصدار جواز سفر لأول مرة في الضفة الغربية",
+        "First passport in the West Bank"
+      ],
+      "aliases": [
+        "إصدار جواز لأول مرة",
+        "first passport"
+      ],
+      "description": [
+        "إصدار جواز سفر لأول مرة في الضفة الغربية",
+        "First passport in the West Bank"
+      ],
+      "status": "verified",
+      "jurisdiction": "west_bank",
+      "applicantTypes": [
+        "self",
+        "family",
+        "minor"
+      ],
+      "source": {
+        "url": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/90",
+        "title": [
+          "إصدار جواز سفر لأول مرة في الضفة الغربية",
+          "First passport in the West Bank"
+        ],
+        "checkedAt": "2026-12-10",
+        "publishedAt": null,
+        "jurisdiction": "west_bank"
+      },
+      "fields": {
+        "authority": {
+          "status": "verified",
+          "value": [
+            "وزارة الداخلية الفلسطينية، الإدارة العامة للجوازات والجنسية",
+            "Palestinian Ministry of Interior, General Directorate of Passports and Nationality"
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/90",
+          "checkedAt": "2026-12-10"
+        },
+        "location": {
+          "status": "verified",
+          "value": [
+            "موظف استقبال الجوازات في مديرية وزارة الداخلية في محافظتك بالضفة الغربية. للاستفسار: الإدارة العامة للجوازات والجنسية، ‎02-2946540 أو info@moi.pna.ps.",
+            "Apply at the passport reception desk of the Ministry of Interior directorate in your West Bank governorate. The official guide lists 02-2946540 and info@moi.pna.ps for enquiries."
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/90",
+          "checkedAt": "2026-12-10",
+          "scopeNote": [
+            "من دليل الجواز العادي المنشور، ويخص هذا الدليل فقط.",
+            "Taken from the published ordinary-passport guide and limited to that guide."
+          ]
+        },
+        "documents": {
+          "status": "verified",
+          "value": [
+            {
+              "id": "service-form",
+              "label": [
+                "نموذج الخدمة من مكتب الخدمات (كتبة العرائض)",
+                "Application form from the service office (petition writers)"
+              ],
+              "category": null,
+              "when": null,
+              "owner": "applicant"
+            },
+            {
+              "id": "blue-photos",
+              "label": [
+                "أربع صور شخصية بخلفية زرقاء",
+                "Four personal photos with blue backgrounds"
+              ],
+              "category": null,
+              "when": null,
+              "owner": "applicant"
+            },
+            {
+              "id": "occupation",
+              "label": [
+                "إثبات المهنة",
+                "Proof of occupation"
+              ],
+              "category": null,
+              "when": null,
+              "owner": "applicant"
+            },
+            {
+              "id": "guardian-consent",
+              "label": [
+                "لمن دون 18 سنة: إقرار موافقة ولي الأمر، أو مستند الموافقة المناسب من الخيارات المحددة في الدليل حسب الحالة",
+                "Under 18: guardian consent or the applicable alternative approval listed in the guide"
+              ],
+              "category": null,
+              "when": "minor",
+              "owner": "supporter"
+            },
+            {
+              "id": "id-copy",
+              "label": [
+                "صورة هوية المواطن",
+                "Copy of the citizen’s identity card"
+              ],
+              "category": "id",
+              "when": null,
+              "owner": "applicant"
+            },
+            {
+              "id": "adult-birth-copy",
+              "label": [
+                "صورة شهادة الميلاد لمن بلغ السن القانوني حسب الدليل",
+                "Copy of the birth certificate for applicants of legal age, as listed in the guide"
+              ],
+              "category": "birth",
+              "when": "adult",
+              "owner": "applicant"
+            }
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/90",
+          "checkedAt": "2026-12-10",
+          "scopeNote": [
+            "من دليل الجواز العادي المنشور، ويخص هذا الدليل فقط.",
+            "Taken from the published ordinary-passport guide and limited to that guide."
+          ]
+        },
+        "fee": {
+          "status": "partially_verified",
+          "value": {
+            "amount": 35,
+            "currency": "JOD",
+            "scope": "west_bank"
+          },
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/90",
+          "checkedAt": "2026-12-10",
+          "scopeNote": [
+            "قيمة منشورة في دليل الجواز العادي. لا يؤكد هذا الدليل رسوم الجواز البيومتري أو الرسوم الحالية.",
+            "Listed in the ordinary-passport guide. This does not confirm today’s fee or the biometric passport fee."
+          ]
+        },
+        "steps": {
+          "status": "verified",
+          "value": [
+            "استكمل طلب مكتب الخدمات وأرفق الطوابع والوثائق، ثم سلّمه لموظف الجوازات واستلم الوصل. راجع المديرية للاستلام بالوصل عند إشعارك.",
+            "Complete the service-office application, attach the stamps and documents, submit it to the passport desk, and take the receipt. Return with the receipt when notified."
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/90",
+          "checkedAt": "2026-12-10",
+          "scopeNote": [
+            "من دليل الجواز العادي المنشور، ويخص هذا الدليل فقط.",
+            "Taken from the published ordinary-passport guide and limited to that guide."
+          ]
+        },
+        "application": {
+          "status": "verified",
+          "value": [
+            "يذكر الدليل الحضور إلى مركز الخدمة لتقديم الطلب.",
+            "The guide lists in-person application at the service centre."
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/90",
+          "checkedAt": "2026-12-10",
+          "scopeNote": [
+            "من دليل الجواز العادي المنشور، ويخص هذا الدليل فقط.",
+            "Taken from the published ordinary-passport guide and limited to that guide."
+          ]
+        },
+        "duration": {
+          "status": "unavailable",
+          "value": null
+        },
+        "eligibility": {
+          "status": "unavailable",
+          "value": null
+        },
+        "online": {
+          "status": "unavailable",
+          "value": null
+        },
+        "alternatives": {
+          "status": "unavailable",
+          "value": null
+        }
+      },
+      "generalLegal": [],
+      "documentType": "palestinian_passport",
+      "guideStatus": "published_ordinary_guide"
+    },
+    {
+      "id": "PASS-094",
+      "base": "passport",
+      "group": "passport",
+      "variant": "damaged",
+      "kind": "official",
+      "title": [
+        "إصدار جواز بدل تالف في الضفة الغربية",
+        "Replace a damaged passport in the West Bank"
+      ],
+      "aliases": [
+        "جواز تالف",
+        "damaged passport"
+      ],
+      "description": [
+        "إصدار جواز بدل تالف في الضفة الغربية",
+        "Replace a damaged passport in the West Bank"
+      ],
+      "status": "verified",
+      "jurisdiction": "west_bank",
+      "applicantTypes": [
+        "self",
+        "family",
+        "minor"
+      ],
+      "source": {
+        "url": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/94",
+        "title": [
+          "إصدار جواز بدل تالف في الضفة الغربية",
+          "Replace a damaged passport in the West Bank"
+        ],
+        "checkedAt": "2026-12-10",
+        "publishedAt": null,
+        "jurisdiction": "west_bank"
+      },
+      "fields": {
+        "authority": {
+          "status": "verified",
+          "value": [
+            "وزارة الداخلية الفلسطينية، الإدارة العامة للجوازات والجنسية",
+            "Palestinian Ministry of Interior, General Directorate of Passports and Nationality"
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/94",
+          "checkedAt": "2026-12-10"
+        },
+        "location": {
+          "status": "verified",
+          "value": [
+            "يذكر الدليل مديريات وزارة الداخلية وموافقة مدير عام الجوازات؛ استفسر من الإدارة العامة للجوازات والجنسية على ‎02-2946540 عن نقطة تقديم حالتك.",
+            "The guide lists Interior Ministry directorates and approval by the passports director general. Ask the passports directorate at 02-2946540 which desk serves your case."
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/94",
+          "checkedAt": "2026-12-10",
+          "scopeNote": [
+            "من دليل الجواز العادي المنشور، ويخص هذا الدليل فقط.",
+            "Taken from the published ordinary-passport guide and limited to that guide."
+          ]
+        },
+        "documents": {
+          "status": "verified",
+          "value": [
+            {
+              "id": "service-form",
+              "label": [
+                "نموذج الخدمة من مكتب الخدمات (كتبة العرائض)",
+                "Application form from the service office (petition writers)"
+              ],
+              "category": null,
+              "when": null,
+              "owner": "applicant"
+            },
+            {
+              "id": "blue-photos",
+              "label": [
+                "أربع صور شخصية بخلفية زرقاء",
+                "Four personal photos with blue backgrounds"
+              ],
+              "category": null,
+              "when": null,
+              "owner": "applicant"
+            },
+            {
+              "id": "damaged-pass",
+              "label": [
+                "جواز السفر التالف",
+                "The damaged passport"
+              ],
+              "category": "passport",
+              "when": null,
+              "owner": "applicant"
+            },
+            {
+              "id": "guardian-consent",
+              "label": [
+                "لمن دون 18 سنة: إقرار موافقة ولي الأمر، أو مستند الموافقة المناسب من الخيارات المحددة في الدليل حسب الحالة",
+                "Under 18: guardian consent or the applicable alternative approval listed in the guide"
+              ],
+              "category": null,
+              "when": "minor",
+              "owner": "supporter"
+            }
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/94",
+          "checkedAt": "2026-12-10",
+          "scopeNote": [
+            "من دليل الجواز العادي المنشور، ويخص هذا الدليل فقط.",
+            "Taken from the published ordinary-passport guide and limited to that guide."
+          ]
+        },
+        "fee": {
+          "status": "partially_verified",
+          "value": {
+            "amount": 210,
+            "currency": "ILS",
+            "scope": "west_bank"
+          },
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/94",
+          "checkedAt": "2026-12-10",
+          "scopeNote": [
+            "قيمة منشورة في دليل الجواز العادي. لا يؤكد هذا الدليل رسوم الجواز البيومتري أو الرسوم الحالية.",
+            "Listed in the ordinary-passport guide. This does not confirm today’s fee or the biometric passport fee."
+          ]
+        },
+        "steps": {
+          "status": "verified",
+          "value": [
+            "قدّم الطلب والطوابع والوثائق، وخذ الوصل. يعالج الموظف الطلب بعد موافقة مدير عام الجوازات. راجع بالوصل بعد الإشعار للاستلام.",
+            "Submit the application, stamps and documents and keep the receipt. The officer processes it after director-general approval. Bring the receipt to collect it after notification."
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/94",
+          "checkedAt": "2026-12-10",
+          "scopeNote": [
+            "من دليل الجواز العادي المنشور، ويخص هذا الدليل فقط.",
+            "Taken from the published ordinary-passport guide and limited to that guide."
+          ]
+        },
+        "application": {
+          "status": "verified",
+          "value": [
+            "يذكر الدليل الحضور إلى مركز الخدمة لتقديم الطلب.",
+            "The guide lists in-person application at the service centre."
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/94",
+          "checkedAt": "2026-12-10",
+          "scopeNote": [
+            "من دليل الجواز العادي المنشور، ويخص هذا الدليل فقط.",
+            "Taken from the published ordinary-passport guide and limited to that guide."
+          ]
+        },
+        "duration": {
+          "status": "unavailable",
+          "value": null
+        },
+        "eligibility": {
+          "status": "unavailable",
+          "value": null
+        },
+        "online": {
+          "status": "unavailable",
+          "value": null
+        },
+        "alternatives": {
+          "status": "unavailable",
+          "value": null
+        }
+      },
+      "generalLegal": [],
+      "contact": {
+        "phone": "02-2946540",
+        "email": "info@moi.pna.ps"
+      },
+      "documentType": "palestinian_passport",
+      "guideStatus": "published_ordinary_guide"
+    },
+    {
+      "id": "PASS-100",
+      "base": "passport",
+      "group": "passport",
+      "variant": "lost",
+      "kind": "official",
+      "title": [
+        "إصدار جواز بدل فاقد في الضفة الغربية",
+        "Replace a lost passport in the West Bank"
+      ],
+      "aliases": [
+        "ضيع جوازي",
+        "lost passport"
+      ],
+      "description": [
+        "إصدار جواز بدل فاقد في الضفة الغربية",
+        "Replace a lost passport in the West Bank"
+      ],
+      "status": "verified",
+      "jurisdiction": "west_bank",
+      "applicantTypes": [
+        "self",
+        "family",
+        "minor"
+      ],
+      "source": {
+        "url": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/100",
+        "title": [
+          "إصدار جواز بدل فاقد في الضفة الغربية",
+          "Replace a lost passport in the West Bank"
+        ],
+        "checkedAt": "2026-12-10",
+        "publishedAt": null,
+        "jurisdiction": "west_bank"
+      },
+      "fields": {
+        "authority": {
+          "status": "verified",
+          "value": [
+            "وزارة الداخلية الفلسطينية، الإدارة العامة للجوازات والجنسية",
+            "Palestinian Ministry of Interior, General Directorate of Passports and Nationality"
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/100",
+          "checkedAt": "2026-12-10"
+        },
+        "location": {
+          "status": "verified",
+          "value": [
+            "موظف استقبال الجوازات في مديرية وزارة الداخلية في محافظتك بالضفة الغربية. للاستفسار: الإدارة العامة للجوازات والجنسية، ‎02-2946540 أو info@moi.pna.ps.",
+            "Apply at the passport reception desk of the Ministry of Interior directorate in your West Bank governorate. The official guide lists 02-2946540 and info@moi.pna.ps for enquiries."
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/100",
+          "checkedAt": "2026-12-10",
+          "scopeNote": [
+            "من دليل الجواز العادي المنشور، ويخص هذا الدليل فقط.",
+            "Taken from the published ordinary-passport guide and limited to that guide."
+          ]
+        },
+        "documents": {
+          "status": "verified",
+          "value": [
+            {
+              "id": "service-form",
+              "label": [
+                "نموذج الخدمة من مكتب الخدمات (كتبة العرائض)",
+                "Application form from the service office (petition writers)"
+              ],
+              "category": null,
+              "when": null,
+              "owner": "applicant"
+            },
+            {
+              "id": "blue-photos",
+              "label": [
+                "أربع صور شخصية بخلفية زرقاء",
+                "Four personal photos with blue backgrounds"
+              ],
+              "category": null,
+              "when": null,
+              "owner": "applicant"
+            },
+            {
+              "id": "occupation",
+              "label": [
+                "إثبات المهنة",
+                "Proof of occupation"
+              ],
+              "category": null,
+              "when": null,
+              "owner": "applicant"
+            },
+            {
+              "id": "guardian-consent",
+              "label": [
+                "لمن دون 18 سنة: إقرار موافقة ولي الأمر، أو مستند الموافقة المناسب من الخيارات المحددة في الدليل حسب الحالة",
+                "Under 18: guardian consent or the applicable alternative approval listed in the guide"
+              ],
+              "category": null,
+              "when": "minor",
+              "owner": "supporter"
+            },
+            {
+              "id": "lost-valid-evidence",
+              "label": [
+                "إذا كان الجواز المفقود ساري المفعول: بلاغ شرطة وإعلان جريدة وحلف يمين بالمحكمة",
+                "For a lost still-valid passport: police report, newspaper notice and sworn statement at court"
+              ],
+              "category": null,
+              "when": "wasValidBeforeLoss",
+              "owner": "applicant"
+            },
+            {
+              "id": "foreign-loss-mission",
+              "label": [
+                "إذا حصل الفقد خارج البلاد: يضيف الدليل إفادة من السفارة الفلسطينية عن الفقدان",
+                "For loss abroad, the guide adds a statement about the loss from the Palestinian embassy"
+              ],
+              "category": null,
+              "when": "lossAbroad",
+              "owner": "applicant"
+            }
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/100",
+          "checkedAt": "2026-12-10",
+          "scopeNote": [
+            "من دليل الجواز العادي المنشور، ويخص هذا الدليل فقط.",
+            "Taken from the published ordinary-passport guide and limited to that guide."
+          ]
+        },
+        "fee": {
+          "status": "partially_verified",
+          "value": {
+            "amount": 35,
+            "currency": "JOD",
+            "scope": "west_bank"
+          },
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/100",
+          "checkedAt": "2026-12-10",
+          "scopeNote": [
+            "قيمة منشورة في دليل الجواز العادي. لا يؤكد هذا الدليل رسوم الجواز البيومتري أو الرسوم الحالية.",
+            "Listed in the ordinary-passport guide. This does not confirm today’s fee or the biometric passport fee."
+          ]
+        },
+        "steps": {
+          "status": "verified",
+          "value": [
+            "جهّز النموذج وأرفق الوثائق والطوابع. قدّمها إلى موظف الجوازات وخذ وصل الاستلام. يتطلب المسار موافقة مدير عام الجوازات قبل إصدار البدل.",
+            "Complete the form, attach the documents and stamps, submit them to the passport desk, and keep your receipt. The guide requires the passports director general’s approval before issuance."
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/100",
+          "checkedAt": "2026-12-10",
+          "scopeNote": [
+            "من دليل الجواز العادي المنشور، ويخص هذا الدليل فقط.",
+            "Taken from the published ordinary-passport guide and limited to that guide."
+          ]
+        },
+        "application": {
+          "status": "verified",
+          "value": [
+            "يذكر الدليل الحضور إلى مركز الخدمة لتقديم الطلب.",
+            "The guide lists in-person application at the service centre."
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/100",
+          "checkedAt": "2026-12-10",
+          "scopeNote": [
+            "من دليل الجواز العادي المنشور، ويخص هذا الدليل فقط.",
+            "Taken from the published ordinary-passport guide and limited to that guide."
+          ]
+        },
+        "duration": {
+          "status": "unavailable",
+          "value": null
+        },
+        "eligibility": {
+          "status": "unavailable",
+          "value": null
+        },
+        "online": {
+          "status": "unavailable",
+          "value": null
+        },
+        "alternatives": {
+          "status": "unavailable",
+          "value": null
+        }
+      },
+      "generalLegal": [],
+      "contact": {
+        "phone": "02-2946540",
+        "email": "info@moi.pna.ps"
+      },
+      "documentType": "palestinian_passport",
+      "guideStatus": "published_ordinary_guide"
+    },
+    {
+      "id": "PASS-190",
+      "base": "passport",
+      "group": "passport",
+      "variant": "first",
+      "kind": "official",
+      "title": [
+        "إصدار جواز سفر بيومتري لأول مرة في الضفة الغربية",
+        "First biometric passport in the West Bank"
+      ],
+      "aliases": [
+        "جواز بيومتري أول مرة",
+        "اصدار جواز فلسطيني"
+      ],
+      "description": [
+        "إصدار جواز سفر بيومتري لأول مرة في الضفة الغربية",
+        "First biometric passport in the West Bank"
+      ],
+      "status": "partially_verified",
+      "jurisdiction": "west_bank",
+      "applicantTypes": [
+        "self",
+        "family",
+        "minor"
+      ],
+      "source": {
+        "url": "https://www.moi.pna.ps/page/64/الإدارة-العامة-للجوازات-و-الجنسية",
+        "title": [
+          "الإدارة العامة للجوازات والجنسية – وزارة الداخلية الفلسطينية",
+          "General Directorate of Passports and Nationality – Palestinian Ministry of Interior"
+        ],
+        "checkedAt": "2026-12-11",
+        "publishedAt": null,
+        "jurisdiction": "west_bank"
+      },
+      "fields": {
+        "authority": {
+          "status": "verified",
+          "value": [
+            "الإدارة العامة للجوازات والجنسية في وزارة الداخلية الفلسطينية.",
+            "General Directorate of Passports and Nationality at the Palestinian Ministry of Interior."
+          ],
+          "source": "https://www.moi.pna.ps/page/64/الإدارة-العامة-للجوازات-و-الجنسية",
+          "checkedAt": "2026-12-11"
+        },
+        "location": {
+          "status": "unavailable",
+          "value": null
+        },
+        "documents": {
+          "status": "unavailable",
+          "value": null
+        },
+        "fee": {
+          "status": "unavailable",
+          "value": null
+        },
+        "steps": {
+          "status": "unavailable",
+          "value": null
+        },
+        "application": {
+          "status": "verified",
+          "value": [
+            "تذكر وزارة الداخلية أنها تحوّلت إلى إصدار جواز السفر البيومتري. للاستفسار عن متطلبات معاملتك ونقطة التقديم، تواصل مع الوزارة قبل المراجعة.",
+            "The Ministry of Interior reports that it transitioned to issuing biometric passports. Contact the ministry to check the requirements and filing office for your case before visiting."
+          ],
+          "source": "https://www.moi.pna.ps/page/64/الإدارة-العامة-للجوازات-و-الجنسية",
+          "checkedAt": "2026-12-11"
+        },
+        "duration": {
+          "status": "unavailable",
+          "value": null
+        },
+        "eligibility": {
+          "status": "unavailable",
+          "value": null
+        },
+        "online": {
+          "status": "unavailable",
+          "value": null
+        },
+        "alternatives": {
+          "status": "unavailable",
+          "value": null
+        },
+        "contact": {
+          "status": "verified",
+          "value": [
+            "استعلامات الوزارة 138. الهاتف 02-2946540. البريد info@moi.pna.ps. عنوان التواصل المنشور: المصيون، مقابل مجلس الوزراء.",
+            "Ministry public inquiries: 138. Phone: 02-2946540. Email: info@moi.pna.ps. Published ministry contact address: Al-Masyoun, opposite the Cabinet."
+          ],
+          "source": "https://www.moi.pna.ps/page/64/الإدارة-العامة-للجوازات-و-الجنسية",
+          "checkedAt": "2026-12-11",
+          "scopeNote": [
+            "هذا عنوان للتواصل مع الوزارة. اسألها عن مكتب تقديم معاملتك في محافظتك.",
+            "This is the ministry’s contact address. Ask which office accepts filings for your governorate."
+          ]
+        }
+      },
+      "generalLegal": [],
+      "regionalCase": "any",
+      "documentType": "palestinian_biometric_passport",
+      "contact": {
+        "publicInquiries": "138",
+        "phone": "02-2946540",
+        "email": "info@moi.pna.ps",
+        "url": "https://www.moi.pna.ps/page/64/الإدارة-العامة-للجوازات-و-الجنسية"
+      }
+    },
+    {
+      "id": "PASS-191",
+      "base": "passport",
+      "group": "passport",
+      "variant": "renew",
+      "kind": "official",
+      "title": [
+        "تجديد جواز سفر في الضفة الغربية",
+        "Passport renewal in the West Bank"
+      ],
+      "aliases": [
+        "جواز بيومتري",
+        "تجديد جواز السفر",
+        "جدد جوازي",
+        "passport renewal"
+      ],
+      "description": [
+        "تجديد جواز سفر في الضفة الغربية",
+        "Passport renewal in the West Bank"
+      ],
+      "status": "partially_verified",
+      "jurisdiction": "west_bank",
+      "applicantTypes": [
+        "self",
+        "family",
+        "minor"
+      ],
+      "source": {
+        "url": "https://www.moi.pna.ps/page/64/الإدارة-العامة-للجوازات-و-الجنسية",
+        "title": [
+          "الإدارة العامة للجوازات والجنسية – وزارة الداخلية الفلسطينية",
+          "General Directorate of Passports and Nationality – Palestinian Ministry of Interior"
+        ],
+        "checkedAt": "2026-12-11",
+        "publishedAt": null,
+        "jurisdiction": "west_bank"
+      },
+      "fields": {
+        "authority": {
+          "status": "verified",
+          "value": [
+            "الإدارة العامة للجوازات والجنسية في وزارة الداخلية الفلسطينية.",
+            "General Directorate of Passports and Nationality at the Palestinian Ministry of Interior."
+          ],
+          "source": "https://www.moi.pna.ps/page/64/الإدارة-العامة-للجوازات-و-الجنسية",
+          "checkedAt": "2026-12-11"
+        },
+        "location": {
+          "status": "unavailable",
+          "value": null
+        },
+        "documents": {
+          "status": "unavailable",
+          "value": null
+        },
+        "fee": {
+          "status": "unavailable",
+          "value": null
+        },
+        "steps": {
+          "status": "unavailable",
+          "value": null
+        },
+        "application": {
+          "status": "verified",
+          "value": [
+            "تذكر وزارة الداخلية أنها تحوّلت إلى إصدار جواز السفر البيومتري. للاستفسار عن متطلبات معاملتك ونقطة التقديم، تواصل مع الوزارة قبل المراجعة.",
+            "The Ministry of Interior reports that it transitioned to issuing biometric passports. Contact the ministry to check the requirements and filing office for your case before visiting."
+          ],
+          "source": "https://www.moi.pna.ps/page/64/الإدارة-العامة-للجوازات-و-الجنسية",
+          "checkedAt": "2026-12-11"
+        },
+        "duration": {
+          "status": "unavailable",
+          "value": null
+        },
+        "eligibility": {
+          "status": "unavailable",
+          "value": null
+        },
+        "online": {
+          "status": "unavailable",
+          "value": null
+        },
+        "alternatives": {
+          "status": "unavailable",
+          "value": null
+        },
+        "contact": {
+          "status": "verified",
+          "value": [
+            "استعلامات الوزارة 138. الهاتف 02-2946540. البريد info@moi.pna.ps. عنوان التواصل المنشور: المصيون، مقابل مجلس الوزراء.",
+            "Ministry public inquiries: 138. Phone: 02-2946540. Email: info@moi.pna.ps. Published ministry contact address: Al-Masyoun, opposite the Cabinet."
+          ],
+          "source": "https://www.moi.pna.ps/page/64/الإدارة-العامة-للجوازات-و-الجنسية",
+          "checkedAt": "2026-12-11",
+          "scopeNote": [
+            "هذا عنوان للتواصل مع الوزارة. اسألها عن مكتب تقديم معاملتك في محافظتك.",
+            "This is the ministry’s contact address. Ask which office accepts filings for your governorate."
+          ]
+        }
+      },
+      "generalLegal": [],
+      "regionalCase": "any",
+      "documentType": "palestinian_biometric_passport",
+      "contact": {
+        "publicInquiries": "138",
+        "phone": "02-2946540",
+        "email": "info@moi.pna.ps",
+        "url": "https://www.moi.pna.ps/page/64/الإدارة-العامة-للجوازات-و-الجنسية"
+      }
+    },
+    {
+      "id": "PASS-194",
+      "base": "passport",
+      "group": "passport",
+      "variant": "damaged",
+      "kind": "official",
+      "title": [
+        "استبدال جواز سفر تالف في الضفة الغربية",
+        "Replace a damaged passport in the West Bank"
+      ],
+      "aliases": [
+        "جواز تالف",
+        "damaged passport"
+      ],
+      "description": [
+        "استبدال جواز سفر تالف في الضفة الغربية",
+        "Replace a damaged passport in the West Bank"
+      ],
+      "status": "partially_verified",
+      "jurisdiction": "west_bank",
+      "applicantTypes": [
+        "self",
+        "family",
+        "minor"
+      ],
+      "source": {
+        "url": "https://www.moi.pna.ps/page/64/الإدارة-العامة-للجوازات-و-الجنسية",
+        "title": [
+          "الإدارة العامة للجوازات والجنسية – وزارة الداخلية الفلسطينية",
+          "General Directorate of Passports and Nationality – Palestinian Ministry of Interior"
+        ],
+        "checkedAt": "2026-12-11",
+        "publishedAt": null,
+        "jurisdiction": "west_bank"
+      },
+      "fields": {
+        "authority": {
+          "status": "verified",
+          "value": [
+            "الإدارة العامة للجوازات والجنسية في وزارة الداخلية الفلسطينية.",
+            "General Directorate of Passports and Nationality at the Palestinian Ministry of Interior."
+          ],
+          "source": "https://www.moi.pna.ps/page/64/الإدارة-العامة-للجوازات-و-الجنسية",
+          "checkedAt": "2026-12-11"
+        },
+        "location": {
+          "status": "unavailable",
+          "value": null
+        },
+        "documents": {
+          "status": "unavailable",
+          "value": null
+        },
+        "fee": {
+          "status": "unavailable",
+          "value": null
+        },
+        "steps": {
+          "status": "unavailable",
+          "value": null
+        },
+        "application": {
+          "status": "verified",
+          "value": [
+            "تذكر وزارة الداخلية أنها تحوّلت إلى إصدار جواز السفر البيومتري. للاستفسار عن متطلبات معاملتك ونقطة التقديم، تواصل مع الوزارة قبل المراجعة.",
+            "The Ministry of Interior reports that it transitioned to issuing biometric passports. Contact the ministry to check the requirements and filing office for your case before visiting."
+          ],
+          "source": "https://www.moi.pna.ps/page/64/الإدارة-العامة-للجوازات-و-الجنسية",
+          "checkedAt": "2026-12-11"
+        },
+        "duration": {
+          "status": "unavailable",
+          "value": null
+        },
+        "eligibility": {
+          "status": "unavailable",
+          "value": null
+        },
+        "online": {
+          "status": "unavailable",
+          "value": null
+        },
+        "alternatives": {
+          "status": "unavailable",
+          "value": null
+        },
+        "contact": {
+          "status": "verified",
+          "value": [
+            "استعلامات الوزارة 138. الهاتف 02-2946540. البريد info@moi.pna.ps. عنوان التواصل المنشور: المصيون، مقابل مجلس الوزراء.",
+            "Ministry public inquiries: 138. Phone: 02-2946540. Email: info@moi.pna.ps. Published ministry contact address: Al-Masyoun, opposite the Cabinet."
+          ],
+          "source": "https://www.moi.pna.ps/page/64/الإدارة-العامة-للجوازات-و-الجنسية",
+          "checkedAt": "2026-12-11",
+          "scopeNote": [
+            "هذا عنوان للتواصل مع الوزارة. اسألها عن مكتب تقديم معاملتك في محافظتك.",
+            "This is the ministry’s contact address. Ask which office accepts filings for your governorate."
+          ]
+        }
+      },
+      "generalLegal": [],
+      "regionalCase": "any",
+      "documentType": "palestinian_biometric_passport",
+      "contact": {
+        "publicInquiries": "138",
+        "phone": "02-2946540",
+        "email": "info@moi.pna.ps",
+        "url": "https://www.moi.pna.ps/page/64/الإدارة-العامة-للجوازات-و-الجنسية"
+      }
+    },
+    {
+      "id": "PASS-199",
+      "base": "passport",
+      "group": "passport",
+      "variant": "lost",
+      "kind": "official",
+      "title": [
+        "استبدال جواز سفر مفقود في الضفة الغربية",
+        "Replace a lost passport in the West Bank"
+      ],
+      "aliases": [
+        "ضيع جوازي",
+        "جواز فاقد",
+        "lost passport"
+      ],
+      "description": [
+        "استبدال جواز سفر مفقود في الضفة الغربية",
+        "Replace a lost passport in the West Bank"
+      ],
+      "status": "partially_verified",
+      "jurisdiction": "west_bank",
+      "applicantTypes": [
+        "self",
+        "family",
+        "minor"
+      ],
+      "source": {
+        "url": "https://www.moi.pna.ps/page/64/الإدارة-العامة-للجوازات-و-الجنسية",
+        "title": [
+          "الإدارة العامة للجوازات والجنسية – وزارة الداخلية الفلسطينية",
+          "General Directorate of Passports and Nationality – Palestinian Ministry of Interior"
+        ],
+        "checkedAt": "2026-12-11",
+        "publishedAt": null,
+        "jurisdiction": "west_bank"
+      },
+      "fields": {
+        "authority": {
+          "status": "verified",
+          "value": [
+            "الإدارة العامة للجوازات والجنسية في وزارة الداخلية الفلسطينية.",
+            "General Directorate of Passports and Nationality at the Palestinian Ministry of Interior."
+          ],
+          "source": "https://www.moi.pna.ps/page/64/الإدارة-العامة-للجوازات-و-الجنسية",
+          "checkedAt": "2026-12-11"
+        },
+        "location": {
+          "status": "unavailable",
+          "value": null
+        },
+        "documents": {
+          "status": "unavailable",
+          "value": null
+        },
+        "fee": {
+          "status": "unavailable",
+          "value": null
+        },
+        "steps": {
+          "status": "unavailable",
+          "value": null
+        },
+        "application": {
+          "status": "verified",
+          "value": [
+            "تذكر وزارة الداخلية أنها تحوّلت إلى إصدار جواز السفر البيومتري. للاستفسار عن متطلبات معاملتك ونقطة التقديم، تواصل مع الوزارة قبل المراجعة.",
+            "The Ministry of Interior reports that it transitioned to issuing biometric passports. Contact the ministry to check the requirements and filing office for your case before visiting."
+          ],
+          "source": "https://www.moi.pna.ps/page/64/الإدارة-العامة-للجوازات-و-الجنسية",
+          "checkedAt": "2026-12-11"
+        },
+        "duration": {
+          "status": "unavailable",
+          "value": null
+        },
+        "eligibility": {
+          "status": "unavailable",
+          "value": null
+        },
+        "online": {
+          "status": "unavailable",
+          "value": null
+        },
+        "alternatives": {
+          "status": "unavailable",
+          "value": null
+        },
+        "contact": {
+          "status": "verified",
+          "value": [
+            "استعلامات الوزارة 138. الهاتف 02-2946540. البريد info@moi.pna.ps. عنوان التواصل المنشور: المصيون، مقابل مجلس الوزراء.",
+            "Ministry public inquiries: 138. Phone: 02-2946540. Email: info@moi.pna.ps. Published ministry contact address: Al-Masyoun, opposite the Cabinet."
+          ],
+          "source": "https://www.moi.pna.ps/page/64/الإدارة-العامة-للجوازات-و-الجنسية",
+          "checkedAt": "2026-12-11",
+          "scopeNote": [
+            "هذا عنوان للتواصل مع الوزارة. اسألها عن مكتب تقديم معاملتك في محافظتك.",
+            "This is the ministry’s contact address. Ask which office accepts filings for your governorate."
+          ]
+        }
+      },
+      "generalLegal": [],
+      "regionalCase": "any",
+      "documentType": "palestinian_biometric_passport",
+      "contact": {
+        "publicInquiries": "138",
+        "phone": "02-2946540",
+        "email": "info@moi.pna.ps",
+        "url": "https://www.moi.pna.ps/page/64/الإدارة-العامة-للجوازات-و-الجنسية"
+      }
+    },
+    {
+      "id": "ID-038",
+      "base": "identity",
+      "group": "identity",
+      "variant": "lost",
+      "kind": "official",
+      "title": [
+        "إصدار هوية بدل فاقد في الضفة الغربية",
+        "Replace a lost identity card in the West Bank"
+      ],
+      "aliases": [
+        "ضاعت هويتي",
+        "هوية مفقودة",
+        "بدل هوية فاقدة"
+      ],
+      "description": [
+        "إصدار هوية بدل فاقد في الضفة الغربية",
+        "Replace a lost identity card in the West Bank"
+      ],
+      "status": "partially_verified",
+      "jurisdiction": "west_bank",
+      "applicantTypes": [
+        "self"
+      ],
+      "source": {
+        "url": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/38",
+        "title": [
+          "إصدار هوية بدل فاقد في الضفة الغربية",
+          "Replace a lost identity card in the West Bank"
+        ],
+        "checkedAt": "2026-12-11",
+        "publishedAt": null,
+        "jurisdiction": "west_bank"
+      },
+      "fields": {
+        "authority": {
+          "status": "verified",
+          "value": [
+            "وزارة الداخلية الفلسطينية، الإدارة العامة للأحوال المدنية",
+            "Palestinian Ministry of Interior, General Directorate of Civil Affairs"
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/38",
+          "checkedAt": "2026-12-11"
+        },
+        "location": {
+          "status": "verified",
+          "value": [
+            "موظف الاستقبال في الأحوال المدنية في مديرية وزارة الداخلية بمحافظتك في الضفة الغربية، وفق دليل مجلس الوزراء.",
+            "The civil affairs reception desk at the Ministry of Interior directorate in your West Bank governorate, as listed in the Cabinet guide."
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/38",
+          "checkedAt": "2026-12-11"
+        },
+        "documents": {
+          "status": "verified",
+          "value": [
+            {
+              "id": "loss-form",
+              "label": [
+                "نموذج طلب إصدار هوية مفقودة من مكتب الخدمات",
+                "Lost identity card application form from the services office"
+              ],
+              "category": null,
+              "when": null,
+              "owner": "applicant"
+            },
+            {
+              "id": "blue-photos",
+              "label": [
+                "أربع صور شخصية حديثة بخلفية زرقاء، بحسب مواصفات صور الهوية الأولى",
+                "Four recent personal photographs with blue backgrounds, following the first-ID photograph specifications"
+              ],
+              "category": null,
+              "when": null,
+              "owner": "applicant"
+            },
+            {
+              "id": "police-report",
+              "label": [
+                "بلاغ الشرطة عن الفقدان",
+                "Police report for the loss"
+              ],
+              "category": null,
+              "when": null,
+              "owner": "applicant"
+            },
+            {
+              "id": "newspaper-notice",
+              "label": [
+                "إعلان في صحيفة عن فقدان الهوية",
+                "Newspaper notice of the lost identity card"
+              ],
+              "category": null,
+              "when": null,
+              "owner": "applicant"
+            }
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/38",
+          "checkedAt": "2026-12-11",
+          "scopeNote": [
+            "قائمة المستندات في دليل مجلس الوزراء لخدمة إصدار هوية بدل فاقد في الضفة الغربية.",
+            "Documents in the Cabinet’s West Bank lost identity card replacement guide."
+          ]
+        },
+        "fee": {
+          "status": "partially_verified",
+          "value": {
+            "amount": 24,
+            "currency": "JOD",
+            "scope": "west_bank"
+          },
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/38",
+          "checkedAt": "2026-12-11",
+          "scopeNote": [
+            "يذكر دليل مجلس الوزراء طوابع بقيمة 24 ديناراً أردنياً. تحقّق من المديرية من قيمة الطوابع الحالية قبل الدفع.",
+            "The Cabinet guide lists JOD 24 in stamps. Confirm the current stamp amount with the directorate before paying."
+          ]
+        },
+        "steps": {
+          "status": "verified",
+          "value": [
+            "أكمل الطلب في مكتب الخدمات وقدّم الوثائق للموظف المختص في الأحوال المدنية. خذ الوصل وراجع المديرية في الموعد الذي يبلّغك به الموظف للاستلام.",
+            "Complete the form at the services office and submit the documents to the civil affairs clerk. Keep the receipt and return to the directorate to collect your card on the date given by the clerk."
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/38",
+          "checkedAt": "2026-12-11"
+        },
+        "application": {
+          "status": "verified",
+          "value": [
+            "الحضور إلى مركز الخدمة، وفق دليل مجلس الوزراء.",
+            "In person at the service centre, as listed in the Cabinet guide."
+          ],
+          "source": "https://www.palestinecabinet.gov.ps/portal/GovService/Details/38",
+          "checkedAt": "2026-12-11"
+        },
+        "duration": {
+          "status": "unavailable",
+          "value": null
+        },
+        "eligibility": {
+          "status": "unavailable",
+          "value": null
+        },
+        "online": {
+          "status": "unavailable",
+          "value": null
+        },
+        "alternatives": {
+          "status": "unavailable",
+          "value": null
+        }
+      },
+      "generalLegal": [
+        {
+          "id": "legal_id_loss_report",
+          "scope": "general_legal",
+          "status": "verified",
+          "label": [
+            "المادة 49(1) تنص على تحرير محضر بأقرب مركز شرطة وتقديم طلب بدل فاقد خلال 15 يومًا من تاريخ الفقد. كما تنص على إبلاغ دائرة الأحوال المدنية التي أنت مقيّد فيها ونشر إعلان الفقد في صحيفة يومية.",
+            "Article 49(1) calls for a report at the nearest police station and a replacement request within 15 days of the loss. It also calls for notifying the Civil Affairs office where you are registered and publishing the loss in a daily newspaper."
+          ],
+          "topics": [
+            "steps",
+            "documents",
+            "location"
+          ],
+          "source": {
+            "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+            "title": [
+              "قانون الأحوال المدنية رقم 2 لسنة 1999",
+              "Civil Affairs Law No. 2 of 1999"
+            ],
+            "authority": [
+              "ديوان الجريدة الرسمية الفلسطيني",
+              "Palestinian Official Gazette Bureau"
+            ],
+            "article": "49(1)",
+            "checkedAt": "2026-12-10"
+          }
+        },
+        {
+          "id": "legal_id_loss_wait",
+          "scope": "general_legal",
+          "status": "verified",
+          "label": [
+            "المادة 49(1) تنص على ألا تصدر البطاقة الجديدة إلا بعد مرور 15 يومًا إضافية من انتهاء مهلة الإبلاغ الأولى. هذه مهلة قانونية وليست موعد تسليم مؤكّدًا.",
+            "Article 49(1) says the replacement card cannot be issued until a further 15 days after the initial reporting period ends. This is a statutory waiting period, not a delivery estimate."
+          ],
+          "topics": [
+            "duration"
+          ],
+          "source": {
+            "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+            "title": [
+              "قانون الأحوال المدنية رقم 2 لسنة 1999",
+              "Civil Affairs Law No. 2 of 1999"
+            ],
+            "authority": [
+              "ديوان الجريدة الرسمية الفلسطيني",
+              "Palestinian Official Gazette Bureau"
+            ],
+            "article": "49(1)",
+            "checkedAt": "2026-12-10"
+          }
+        },
+        {
+          "id": "legal_id_abroad",
+          "scope": "general_legal",
+          "status": "verified",
+          "label": [
+            "تنص المادة 46 على أن الفلسطينيين المقيمين في الخارج يقدّمون طلبات إصدار الهوية أو استبدالها أو استخراج بدل فاقد أو تالف لدى الممثليات الفلسطينية، أو لدى المديرية عند عدم وجود ممثلية.",
+            "Article 46 says Palestinians residing abroad submit identity-card issuance or replacement requests through Palestinian missions, or to the Directorate if no mission exists."
+          ],
+          "topics": [
+            "location",
+            "authority",
+            "steps",
+            "application"
+          ],
+          "source": {
+            "url": "https://mjr.ogb.gov.ps/MergedLegislations/ViewText/44/",
+            "title": [
+              "قانون الأحوال المدنية رقم 2 لسنة 1999",
+              "Civil Affairs Law No. 2 of 1999"
+            ],
+            "authority": [
+              "ديوان الجريدة الرسمية الفلسطيني",
+              "Palestinian Official Gazette Bureau"
+            ],
+            "article": "46",
+            "checkedAt": "2026-12-10"
+          },
+          "appliesTo": [
+            "abroad"
+          ]
+        }
+      ],
+      "regionalCase": "any"
+    }
+  ]
 }

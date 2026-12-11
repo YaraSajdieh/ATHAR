@@ -13,7 +13,8 @@ const publicOrigin=configuredOrigin?new URL(configuredOrigin).origin:null;
 const runtime={
  GEMINI_API_KEY:process.env.GEMINI_API_KEY,
  GEMINI_MODEL:process.env.GEMINI_MODEL,
- GEMINI_FALLBACK_MODEL:process.env.GEMINI_FALLBACK_MODEL
+ GEMINI_FALLBACK_MODEL:process.env.GEMINI_FALLBACK_MODEL,
+ GEMINI_SEARCH_MODEL:process.env.GEMINI_SEARCH_MODEL
 };
 
 createServer(async (request,response)=>{

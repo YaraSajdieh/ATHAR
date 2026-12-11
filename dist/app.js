@@ -772,7 +772,9 @@ const readinessStatus={
  task:['خطوة تحضير إرشادية','Suggested preparation step','gray']
 };
 function knowledgeRecord(id){
- return readinessKnowledge?.catalog.find(record=>record.id===id);
+ const record=readinessKnowledge?.catalog.find(item=>item.id===id);
+ const scopeRequirements=readinessKnowledge?.scopeRequirements?.[id];
+ return record&&scopeRequirements?{...record,scopeRequirements}:record;
 }
 function relevantWallet(p){
  const permitted=collectionOptions().some(([id])=>id===p.collection);
@@ -820,12 +822,27 @@ function preparationItems(record,p){
  ]});
  return rows;
 }
-function catalogSources(record){
- const source=record.source;
+function catalogSources(record,jurisdiction){
+ const scoped=record.scopeRequirements?.[jurisdiction];
+ const source=scoped?{url:scoped.source,title:scoped.title,checkedAt:scoped.checkedAt,jurisdiction}:record.source;
  return `<div class="readiness-sources">
   ${official(source.url,pair(source.title))}
   <span class="muted small">${T('نطاق المرجع','Source scope')}: ${pair(jurisdictionLabels[source.jurisdiction]||jurisdictionLabels.unknown)} · ${T('تاريخ المراجعة','Checked')} ${fmt(source.checkedAt)}</span>
  </div>`;
+}
+function readinessGuide(record,jurisdiction){
+ const details=readinessKnowledge?.guidance?.[record.id]?.[jurisdiction];
+ if(!details)return '';
+ const fields=[['authority','الجهة المختصة','Responsible authority'],['location','مكان التقديم أو الاستفسار','Filing or inquiries location'],
+  ['contact','التواصل الرسمي','Official contact']];
+ const rows=fields.flatMap(([id,ar,en])=>{
+  if(!details[id]||readinessEngine.scopedField(record,id,jurisdiction))return [];
+  const {text,sources}=details[id];
+  const citations=sources.filter(source=>validSource(source.url));
+  return citations.length?[`<div><dt>${T(ar,en)}</dt><dd>${esc(pair(text))}
+   ${citations.map(source=>official(esc(source.url),pair(source.title))).join(' ')}</dd></div>`]:[];
+ });
+ return rows.length?`<dl class="readiness-facts">${rows.join('')}</dl>`:'';
 }
 function governmentInfo(record,jurisdiction){
  const get=field=>readinessEngine.scopedField(record,field,jurisdiction);
@@ -838,6 +855,7 @@ function governmentInfo(record,jurisdiction){
  <dl class="readiness-facts">${details.flatMap(([id,ar,en])=>get(id)?[`<div><dt>${T(ar,en)}</dt><dd>${esc(pair(get(id)))}</dd></div>`]:[]).join('')}
  ${get('documents')?.length?`<div><dt>${T('الوثائق المذكورة في المرجع','Documents listed in the reference')}</dt><dd><ul>${get('documents').map(r=>`<li>${esc(pair(r.label))}${r.when?T(' (بحسب الحالة)',' (if applicable)'):''}</li>`).join('')}</ul></dd></div>`:''}
  <div><dt>${T('الرسوم الرسمية','Official fee')}</dt><dd>${fee?String(fee.amount)+' '+T('دينار أردني','JOD'):T('غير مؤكدة لهذا النطاق','Unconfirmed for this jurisdiction')}</dd></div></dl>
+ ${readinessGuide(record,jurisdiction)}
  <p class="small muted">${T('تحقّق من استمرار الخدمة وشروطها قبل التقديم.','Confirm that the service and its requirements still apply before proceeding.')}</p></details>`;
 }
 function recordForm(record,saved){
@@ -922,7 +940,7 @@ function recordResults(p,preview){
   return related?[link('/readiness?record='+id,T('راجع خيارات '+cat(category)[0],'Review options for '+cat(category)[1]),'file','secondary')]:[];
  }).join('')}</div></section>`:''}
  ${governmentInfo(p.research,p.jurisdiction)}
- <section class="panel"><h3>${T('المصادر الرسمية','Official sources')}</h3>${catalogSources(p.research)}</section>
+ <section class="panel"><h3>${T('المصادر الرسمية','Official sources')}</h3>${catalogSources(p.research,p.jurisdiction)}</section>
  <section class="panel readiness-next"><h3>${T('الخطوة التالية','Next step')}</h3>
  <p>${pending?esc(pair(pending.label)):T('أكّد التفاصيل مع الجهة المختصة قبل تقديم الطلب.','Confirm details with the responsible authority before applying.')}</p>
  <p class="small muted">${T('هذه النتيجة للتحضير فقط ولا تعني قبول المعاملة رسميًا.','This is a preparation result and does not represent official approval.')}</p>
@@ -941,7 +959,7 @@ Promise.all([
  import('/readiness-engine.js')
 ]).then(([knowledge,engine])=>{readinessKnowledge=knowledge;readinessEngine=engine;})
  .catch(()=>{readinessLoadFailed=true;})
- .then(()=>{if(page==='/readiness')render();});
+ .then(()=>{if(page==='/readiness')render();else if(page==='/assistant'&&!chatting)updateChat();});
 function readiness(){
  const saved=state.plans.find(p=>p.id===query.get('plan'));
  const preview=query.has('preview')?draft:null;
@@ -1043,7 +1061,31 @@ const reportActions={
 const chatLink=(href,ar,en,icon)=>[href,T(ar,en),icon];
 const walletAction=()=>chatLink('/documents','افتح محفظة الوثائق','Open document wallet','folder');
 const reminderAction=()=>chatLink('/notifications','عرض التذكيرات','View reminders','bell');
-const readinessAction=(service,record)=>chatLink(record?'/readiness?record='+encodeURIComponent(record):services.some(s=>s[0]===service)?servicePath(service):'/readiness','جهّز معاملتك','Prepare your documents','list');
+const assistantPreparationScopes=['gaza','west_bank','abroad'];
+function assistantReadinessId(route){
+ if(typeof route?.readinessId!=='string')return '';
+ const record=knowledgeRecord(route.readinessId);
+ if(!record||record.base!==route.service||route.pending)return '';
+ if(assistantPreparationScopes.includes(route.jurisdiction)&&record.jurisdiction===route.jurisdiction)return record.id;
+ if(route.readinessMode==='scoped'&&record.scopeRequirements?.[route.jurisdiction]?.status==='verified')return record.id;
+ if(route.readinessMode!=='guided')return '';
+ const general=record.group==='recovery'||assistantPreparationScopes.includes(route.jurisdiction)&&record.jurisdiction==='unknown';
+ const passport=record.group==='passport'&&route.jurisdiction==='west_bank'&&route.record===record.id;
+ return general||passport?record.id:'';
+}
+function assistantReadinessPath(route){
+ const id=assistantReadinessId(route);
+ const scope=assistantPreparationScopes.includes(route?.jurisdiction)?'&jurisdiction='+route.jurisdiction:'';
+ return id?'/readiness?record='+encodeURIComponent(id)+scope:'/readiness';
+}
+function assistantJurisdictionLabel(scope){
+ if(scope==='east_jerusalem')return T('القدس الشرقية','East Jerusalem');
+ if(scope==='general_legal')return T('قانون عام','General law');
+ return assistantPreparationScopes.includes(scope)?pair(jurisdictionLabels[scope]):'';
+}
+function readinessAction(route){
+ return chatLink(assistantReadinessPath(route),'جهّز معاملتك','Prepare your documents','list');
+}
 
 let factsEngine;
 let aiPriorities=new WeakMap();
@@ -1068,9 +1110,12 @@ function assistantScope(){
  };
 }
 function resolveAssistantPlan(route,plans){
- const exact=route.readinessPlan&&plans.find(p=>p.id===route.readinessPlan&&p.record===route.record&&p.jurisdiction===route.jurisdiction);
+ const record=assistantReadinessId(route);
+ const exact=route.readinessPlan&&plans.find(p=>p.id===route.readinessPlan&&p.record===(record||route.record)&&p.jurisdiction===route.jurisdiction);
  if(exact)return [exact];
- if(route.record)plans=plans.filter(p=>p.record===route.record&&(!route.jurisdiction||p.jurisdiction===route.jurisdiction));
+ if(route.record&&!record)return [];
+ if(record)plans=plans.filter(p=>p.record===record);
+ if(route.service!=='travel'&&[...assistantPreparationScopes,'east_jerusalem'].includes(route.jurisdiction))plans=plans.filter(p=>p.jurisdiction===route.jurisdiction);
  const scoped=route.planDate?plans.filter(p=>p.date===route.planDate):plans;
  const candidates=route.service&&route.service!=='none'
   ?scoped.filter(p=>p.service===route.service||p.goal===route.service)
@@ -1193,9 +1238,9 @@ function assistantReport(route,requiredCategories=[],result){
  const {intent,service,category,query}=route;
  const walletKind=intent==='wallet'||intent==='expiry';
  const plansKind=intent==='plans'||intent==='readiness';
- const action=walletKind?walletAction():plansKind?readinessAction(service,route.record):reminderAction();
+ const action=walletKind?walletAction():plansKind?readinessAction(route):reminderAction();
  if(!(walletKind||plansKind||intent==='reminders'))return null;
- if(!state.walletChat)return {text:T('فعّل «الوصول إلى بيانات وثائقي» لعرض المعلومات المسموح بها هنا.','Turn on “Access my document data” to see the permitted information here.'),links:[action]};
+ if(!state.walletChat)return {text:T('فعّل «الوصول إلى بيانات وثائقي» لعرض المعلومات المسموح بها هنا.','Turn on “Access my document data” to see the permitted information here.'),links:!plansKind||assistantReadinessId(route)?[action]:[]};
  const scope=assistantScope();
  const {docs,plans}=scope;
  if(intent==='readiness'||intent==='plans'&&route.target){
@@ -1266,73 +1311,126 @@ function chatActions(links){
  return links?.length?`<div class="actions chat-links">${links.slice(0,2).map(([href,title,icon])=>link(href,title,icon,'secondary')).join('')}</div>`:'';
 }
 function chatBlocks(blocks){
- let html='',list=[],last='';
+ let html='',list=[],last='',suggested=false;
  const flush=()=>{
   if(!list.length)return;
   const tag=last==='step'?'ol':'ul';
-  html+='<'+tag+'>'+list.map(text=>'<li>'+esc(text)+'</li>').join('')+'</'+tag+'>';
+  html+='<'+tag+(suggested?' class="assistant-suggested-list"':'')+'>'+list.map(text=>'<li>'+esc(text)+'</li>').join('')+'</'+tag+'>';
   list=[];
  };
  for(const block of blocks||[]){
-  if(block.type!==last)flush();
-  last=block.type;
+  if(typeof block?.text!=='string'||!block.text.trim())continue;
+  const suggestion=block.kind==='suggestion';
+  if(block.type!==last||suggestion!==suggested)flush();
+  last=block.type;suggested=suggestion;
   if(last==='bullet'||last==='step'){list.push(block.text);continue;}
+  const tone=last==='warning'?'assistant-warning':last==='notice'?'assistant-notice-block':last==='fee'?'assistant-fee':last==='answer'?'assistant-direct-answer':'';
   html+=last==='heading'?'<h3>'+esc(block.text)+'</h3>':
-   `<p class="${last==='warning'?'assistant-warning':last==='fee'?'assistant-fee':last==='answer'?'assistant-direct-answer':''}">${esc(block.text)}</p>`;
+   `<p class="${tone}${suggested?' assistant-suggestion-block':''}">${esc(block.text)}</p>`;
  }
  flush();return html;
 }
 const validSource=url=>{
  try{
   const parsed=new URL(url);
-  return parsed.protocol==='https:'&&!parsed.username&&!parsed.password&&
-   (parsed.hostname.endsWith('.gov.ps')||parsed.hostname.endsWith('.pna.ps'));
+  return parsed.protocol==='https:'&&!parsed.username&&!parsed.password&&!parsed.port&&
+   (parsed.hostname.endsWith('.gov.ps')||parsed.hostname.endsWith('.pna.ps')||
+    ['gov.ps','salfeet.plo.ps','gov.il','www.gov.il','moi.gov.jo','www.moi.gov.jo','mfa.gov.eg','www.mfa.gov.eg'].includes(parsed.hostname));
  }catch{return false;}
 };
-function assistantServiceLink(card){
- if(card.legacy)return servicePath(card.service);
- const scope=['gaza','west_bank','abroad'].includes(card.jurisdiction)?'&jurisdiction='+card.jurisdiction:'';
- return '/readiness?record='+encodeURIComponent(card.record)+scope;
+const sourceFieldLabels={
+ documents:['الوثائق المطلوبة','Documents'],steps:['خطوات التقديم','Application steps'],fee:['الرسوم','Fees'],
+ duration:['مدة الإنجاز','Processing time'],location:['مكان التقديم','Filing location'],online:['التقديم الإلكتروني','Online application'],
+ eligibility:['الأهلية','Eligibility'],alternatives:['البدائل','Alternatives'],authority:['الجهة المختصة','Authority'],
+ application:['طريقة التقديم','Application method'],contact:['التواصل','Contact']
+};
+function assistantSources(sources,index){
+ const entries=Array.isArray(sources)?sources.filter(source=>source&&validSource(source.url)):[];
+ if(!entries.length)return '';
+ return `<details class="chat-references" data-source-reply="${index}"><summary>
+  ${I('file')}<span>${T('المصادر الرسمية','Official sources')}</span><span class="assistant-source-count">${entries.length}</span></summary>
+  <ul class="assistant-sources">${entries.map(source=>{
+   const authority=typeof source.authority==='string'?source.authority:'';
+   const rawTitle=typeof source.title==='string'&&source.title.trim()?source.title:authority||new URL(source.url).hostname;
+   const title=authority&&rawTitle.startsWith(authority+' · ')?rawTitle.slice(authority.length+3):rawTitle;
+   const date=typeof source.verifiedAt==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(source.verifiedAt)&&!Number.isNaN(Date.parse(source.verifiedAt))?source.verifiedAt:'';
+   const chips=Array.isArray(source.fields)?[...new Set(source.fields.filter(id=>Object.hasOwn(sourceFieldLabels,id)))]:[];
+   const origin=source.origin==='live'?T('مصدر من البحث المباشر','Live search source'):
+    source.origin==='directory'?T('مرجع للتواصل','Official contact'):'';
+   const scope=assistantJurisdictionLabel(source.scope);
+   return `<li class="assistant-source"><a class="assistant-source-link" href="${esc(source.url)}" target="_blank" rel="noopener noreferrer">
+    ${I('building')}<span><strong>${esc(title)}</strong>${authority&&title!==authority?`<small>${esc(authority)}</small>`:''}</span>${I('globe')}</a>
+    ${date||origin||scope||chips.length?`<div class="assistant-source-meta">${origin?`<span>${origin}</span>`:''}
+     ${scope?`<span>${scope}</span>`:''}
+     ${date?`<span>${T('رُوجع في','Reviewed')} <time datetime="${date}">${fmt(date)}</time></span>`:''}
+     ${chips.map(id=>`<span>${pair(sourceFieldLabels[id])}</span>`).join('')}</div>`:''}</li>`;
+  }).join('')}</ul></details>`;
 }
-function assistantServiceCard(card){
- if(!card||!/^[A-Z]+-\d{3}$/.test(card.record))return '';
+function assistantOptions(items){
+ if(!Array.isArray(items))return [];
+ const seen=new Set();
+ return items.filter(option=>{
+  if(typeof option?.label!=='string'||!option.label.trim()||typeof option.message!=='string'||!option.message.trim()||seen.has(option.message.trim()))return false;
+  seen.add(option.message.trim());return true;
+ });
+}
+function assistantSearchSuggestions(search){
+ if(!Array.isArray(search?.suggestions))return '';
+ const seen=new Set();
+ const suggestions=[];
+ for(const option of search.suggestions){
+  if(suggestions.length===5||typeof option?.label!=='string'||!option.label.trim()||typeof option.url!=='string'||option.url.length>1800)continue;
+  try{
+   const url=new URL(option.url);
+   if(url.protocol!=='https:'||!['www.google.com','google.com'].includes(url.hostname)||
+    url.pathname!=='/search'||url.username||url.password||url.port||!url.searchParams.get('q')||seen.has(url.href))continue;
+   seen.add(url.href);suggestions.push({label:option.label.trim(),url:url.href});
+  }catch{/* Ignore malformed suggestion URLs. */}
+ }
+ return suggestions.length?`<aside class="assistant-search-suggestions" aria-label="${T('اقتراحات بحث Google','Google Search suggestions')}">
+  <p>${I('search')} ${T('اقتراحات بحث Google','Google Search suggestions')}</p>
+  <ul>${suggestions.map(option=>`<li><a class="btn secondary" href="${esc(option.url)}" target="_blank" rel="noopener noreferrer">${esc(option.label)}</a></li>`).join('')}</ul></aside>`:'';
+}
+function assistantServiceCard(card,route){
+ if(!card||typeof card.title!=='string'||!card.title.trim())return '';
  const values=[
   [T('الجهة المختصة','Authority'),card.authority],
   [T('الرسوم','Fee'),card.fee&&String(card.fee.amount)+' '+(card.fee.currency==='JOD'?T('دينار أردني','JOD'):card.fee.currency)],
   [T('المدة','Processing time'),card.duration],[T('مكان التقديم','Where to apply'),card.location]
  ].filter(([,value])=>value);
+ const scope=assistantJurisdictionLabel(card.jurisdiction);
  return `<div class="assistant-service-card">${tile('list')}<div class="grow"><h3>${esc(card.title)}</h3>
+ ${scope?`<p class="small muted assistant-service-scope">${I('map')} ${esc(scope)}</p>`:''}
  ${values.length?`<dl>${values.map(([label,value])=>`<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`:''}
- ${link(assistantServiceLink(card),T('جهّز معاملتك','Prepare this transaction'),'list','secondary')}</div></div>`;
+ ${assistantReadinessId(route)?link(assistantReadinessPath(route),T('جهّز معاملتك','Prepare this transaction'),'list','secondary'):''}</div></div>`;
 }
 function chatMessage(m,index,last){
  if(m.role==='user')return `<article class="chat-message is-user"><div class="bubble" dir="auto">${esc(m.text)}</div></article>`;
  const report=m.result&&!m.legacy?assistantReport(m.result.route,m.result.requiredCategories,m.result):null;
- const references=m.result?.sources?.filter(s=>validSource(s.url)).map(s=>`<li>${official(s.url,s.title)} ${s.verifiedAt?`<span class="muted small">${T('رُوجع في','Reviewed')} ${fmt(s.verifiedAt)}</span>`:''}</li>`).join('');
  const intent=m.result?.route?.intent;
  const fallback=m.result?.mode==='knowledge'?fallbackLabel(m.result.reason):'';
- const engine=m.result?.mode==='gemini'?T('بمساعدة Gemini','Gemini-assisted'):fallback;
+ const engine=m.result?.mode==='gemini'?(['hybrid','grounded_sections'].includes(m.result.composition)?T('إجابة مدعومة بالأدلة · Gemini','Gemini · evidence-grounded answer'):
+  T('بمساعدة Gemini','Gemini-assisted')):fallback;
  const actions=report?.links||(intent==='analysis'?[walletAction()]:
-  !m.result?.serviceCard&&['fee','duration','requirements','procedure','lost','mismatch'].includes(intent)?[readinessAction(m.result.route.service,m.result.route.record)]:[]);
- const options=last&&!chatting&&Array.isArray(m.result?.clarificationOptions)
-  ?m.result.clarificationOptions.filter(p=>typeof p?.label==='string'&&p.label.trim()&&typeof p.message==='string'&&p.message.trim())
-  :[];
- const next=last&&!chatting&&!options.length?m.result?.next||[]:[];
+  !m.result?.serviceCard&&!m.result?.route?.pending&&assistantReadinessId(m.result?.route)?[readinessAction(m.result.route)]:[]);
+ const options=last&&!chatting?assistantOptions(m.result?.clarificationOptions):[];
+ const next=last&&!chatting&&!options.length?assistantOptions(m.result?.next).slice(0,3):[];
  const choices=options.length?`<div class="assistant-followups assistant-choices" role="group" aria-label="${T('خيارات التوضيح','Clarification choices')}">
    ${options.map(p=>btn('suggest-followup',p.label,'','secondary',p.message)).join('')}</div>`:'';
- return `<article class="chat-message assistant-response"><img src="/mark.svg" width="30" height="30" alt="" class="assistant-message-avatar">
- <div class="assistant-answer-wrap"><div class="bubble chat-answer" dir="auto">
+ return `<article class="chat-message assistant-response" data-reply-index="${index}"><img src="/mark.svg" width="30" height="30" alt="" class="assistant-message-avatar">
+ <div class="assistant-answer-wrap"><div class="bubble chat-answer" dir="${lang==='ar'?'rtl':'ltr'}">
  ${engine?`<span class="assistant-mode ${fallback?'is-guide':''}">${esc(engine)}</span>`:''}
  ${m.result?(report?.blocks?'':chatBlocks(m.result.blocks)):`<p class="chat-legacy">${T('رد محفوظ من نسخة سابقة','Saved reply from an earlier version')}</p>${state.walletChat?`<p>${esc(m.text)}</p>`:''}`}
  ${report?`<div class="chat-local assistant-readiness-card">${intent==='readiness'?'<h3>'+T('ملخص جاهزيتك','Readiness summary')+'</h3>':''}${state.walletChat?`<span class="small muted">${report.ai?T('الأولوية رتّبها Gemini · الحقائق محسوبة من بياناتك','Priority selected by Gemini · facts calculated from your records'):T('بيانات محسوبة داخل هذا المتصفح','Calculated from data in this browser')}</span>`:''}${report.blocks?chatBlocks(report.blocks):`<p>${esc(report.text)}</p>`}</div>`:''}
- ${assistantServiceCard(m.result?.serviceCard)}
- ${references?`<details class="chat-references"><summary>${T('المصادر الرسمية','Official sources')}</summary><ul>${references}</ul></details>`:''}
+ ${assistantServiceCard(m.result?.serviceCard,m.result?.route)}
+ ${assistantSources(m.result?.sources,index)}
+ ${assistantSearchSuggestions(m.result?.search)}
  ${chatActions(actions)}</div>${choices}
  <div class="assistant-message-tools" aria-label="${T('أدوات الرد','Reply tools')}">
  ${btn('copy-reply',T('نسخ','Copy'),'','ghost',index)}
  ${last&&m.result&&!m.local&&!chatting?btn('regenerate',T('أعد صياغة الرد','Regenerate'),'','ghost',index):''}
  ${m.result?['yes','no'].map(value=>`<button class="btn ghost" type="button" data-act="rate-reply" data-value="${index}:${value}" aria-pressed="${m.useful===value}">${value==='yes'?T('مفيد','Useful'):T('غير مفيد','Not useful')}</button>`).join(''):''}
- </div>${next.length?`<div class="assistant-followups">${next.slice(0,2).map(p=>btn('suggest-followup',p.label,'','secondary',p.message)).join('')}</div>`:''}</div></article>`;
+ </div>${next.length?`<div class="assistant-followups" role="group" aria-label="${T('أسئلة متابعة مقترحة','Suggested follow-ups')}">${next.map(p=>btn('suggest-followup',p.label,'','secondary',p.message)).join('')}</div>`:''}</div></article>`;
 }
 function assistantThread(){
  if(!Array.isArray(state.conversations))state.conversations=[];
@@ -1363,6 +1461,7 @@ function fallbackLabel(reason){
   PROJECT_BILLING_DISABLED:T('الفوترة غير مفعّلة في مشروع Gemini','Gemini project billing is disabled'),
   SERVICE_DISABLED:T('واجهة Gemini API معطّلة في المشروع','Gemini API is disabled for the project'),
   model_unavailable:T('نموذج Gemini المحدد غير متاح','Configured Gemini model is unavailable'),
+  evidence_validation:T('تعذّر تأكيد الرد الآلي بالأدلة','Generated reply could not be verified against evidence'),
   unavailable:T('Gemini غير متاح مؤقتًا','Gemini temporarily unavailable')
  }[reason];
  return T('دليل أثر','ATHAR guide')+(detail?' · '+detail:'');
@@ -1423,7 +1522,7 @@ function assistant(){
  <div class="assistant-privacy">
  <label class="check small"><input type="checkbox" role="switch" data-select="chat-consent" ${state.walletChat?'checked':''}>${T('الوصول إلى بيانات وثائقي','Access my document data')}</label>
  <details><summary>${T('الخصوصية','Privacy')}</summary>
- <label class="check small"><input type="checkbox" data-select="chat-ai-consent" ${state.walletChat&&state.walletChatAI?'checked':''} ${state.walletChat?'':'disabled'}>${T('اسمح لـ Gemini بترتيب الأولويات من مؤشرات بلا أسماء أو تواريخ مطلقة','Let Gemini prioritize using indicators without names or calendar dates')}</label><p>${T('قد تُرسل رسائلك إلى Google Gemini. تتم المقارنة داخل متصفحك. يتيح الإذن الإضافي إرسال حالات البنود والفروق بالأيام دون أسماء أو ملفات أو تواريخ مطلقة. تبقى سجلات الأسرة محجوبة. لا تكتب معلومات شخصية.','Messages may be sent to Google Gemini. Wallet comparisons run locally. Extra consent allows sending statuses and relative day counts without names, files or calendar dates. Family records remain excluded. Keep personal information out of messages.')}</p></details>
+ <label class="check small"><input type="checkbox" data-select="chat-ai-consent" ${state.walletChat&&state.walletChatAI?'checked':''} ${state.walletChat?'':'disabled'}>${T('اسمح لـ Gemini بترتيب الأولويات من مؤشرات بلا أسماء أو تواريخ مطلقة','Let Gemini prioritize using indicators without names or calendar dates')}</label><p>${T('قد تُرسل رسائلك إلى Google Gemini. يستخدم البحث مصطلحات عامة عن الخدمة والمنطقة. تتم مقارنة الوثائق داخل متصفحك. يتيح الإذن الإضافي إرسال حالات البنود والفروق بالأيام دون أسماء أو ملفات أو تواريخ مطلقة. تبقى سجلات الأسرة محجوبة. لا تكتب معلومات شخصية.','Messages may be sent to Google Gemini. Search uses public terms about the service and region. Wallet comparisons run locally. Extra consent allows sending statuses and relative day counts without names, files or calendar dates. Family records remain excluded. Keep personal information out of messages.')}</p></details>
  <span class="muted small assistant-keyboard">${T('Enter للإرسال · Shift+Enter لسطر جديد','Enter to send · Shift+Enter for a new line')}</span>
  </div><p class="error" id="chat-error" role="alert"></p></div></section>`;
 }
@@ -1433,7 +1532,7 @@ const factsReady=import('/assistant-facts.js').then(module=>{
  if(page==='/assistant'&&!chatting)updateChat();
 }).catch(()=>{});
 
-function updateChat(forceBottom=false, focusComposer=false){
+function updateChat(forceBottom=false, focusComposer=false, replyIndex=null){
  if(page!=='/assistant')return;
  const log=document.querySelector('#chat-log');
  const position=log?.scrollTop||0;
@@ -1441,9 +1540,17 @@ function updateChat(forceBottom=false, focusComposer=false){
  const previous=document.querySelector('[name=message]');
  const value=previous?.value||'';
  const focused=previous===document.activeElement;
+ const sourcePanels=[...document.querySelectorAll('.chat-references[open]')].map(panel=>panel.dataset.sourceReply);
+ const privacyOpen=Boolean(document.querySelector('.assistant-privacy details[open]'));
  render();
  const next=document.querySelector('#chat-log');
+ for(const panel of next.querySelectorAll('.chat-references'))panel.open=sourcePanels.includes(panel.dataset.sourceReply);
+ document.querySelector('.assistant-privacy details').open=privacyOpen;
  next.scrollTop=forceBottom||nearBottom?next.scrollHeight:position;
+ if(nearBottom&&replyIndex!==null){
+  const reply=next.querySelector(`[data-reply-index="${replyIndex}"]`);
+  if(reply&&reply.offsetHeight>next.clientHeight-24)next.scrollTop+=reply.getBoundingClientRect().top-next.getBoundingClientRect().top-12;
+ }
  const input=document.querySelector('[name=message]');
  input.value=value;
  sizeComposer(input);
@@ -1475,7 +1582,8 @@ async function requestChat(replaceIndex=null){
  const linked=assistantThread().linked;
  const requestedRecord=linked?.record;
  const context=previous?{intent:previous.intent,service:previous.service,variant:previous.variant,target:previous.target,
-  record:previous.record,jurisdiction:previous.jurisdiction,fields:previous.fields,pending:previous.pending,pendingRetried:previous.pendingRetried}:{};
+  record:previous.record,jurisdiction:previous.jurisdiction,fields:previous.fields,pending:previous.pending,pendingRetried:previous.pendingRetried,
+  documentType:previous.documentType,locality:previous.locality,hostCountry:previous.hostCountry,regionalCase:previous.regionalCase}:{};
  if(requestedRecord&&!previous){
   context.record=requestedRecord;
   context.target='';
@@ -1488,7 +1596,8 @@ async function requestChat(replaceIndex=null){
  const controller=new AbortController();
  const requestId=chatRequestId||=crypto.randomUUID();
  chatRequest=controller;
- const timer=setTimeout(()=>controller.abort('timeout'),32_000);
+ const timer=setTimeout(()=>controller.abort('timeout'),55_000);
+ let completedReply=null;
  updateChat(true,true);
  try{
   const response=await fetch('/api/assistant',{method:'POST',headers:{'content-type':'application/json'},
@@ -1503,8 +1612,9 @@ async function requestChat(replaceIndex=null){
   }
   if(!result.route||!Array.isArray(result.blocks))throw new Error('unavailable');
   if(generation!==chatGeneration)return;
-  if(result.route.record===requestedRecord&&result.route.jurisdiction===linked?.jurisdiction&&linked?.plan)result.route.readinessPlan=linked.plan;
-  if(result.mode==='gemini'&&state.walletChat&&state.walletChatAI&&result.route.intent==='readiness'){
+  const samePlanRecord=(assistantReadinessId(result.route)||result.route.record)===requestedRecord;
+  if(samePlanRecord&&result.route.intent==='readiness'&&result.route.jurisdiction===linked?.jurisdiction&&linked?.plan)result.route.readinessPlan=linked.plan;
+  if(result.anonymousPrioritizationAvailable===true&&state.walletChat&&state.walletChatAI&&result.route.intent==='readiness'){
    await factsReady;
    const snapshot=state.walletChat&&state.walletChatAI&&generation===chatGeneration?collectPlanAnalysis(result.route,assistantScope()).input:null;
    const fingerprint=snapshot?JSON.stringify(snapshot):null;
@@ -1527,6 +1637,7 @@ async function requestChat(replaceIndex=null){
   chatReplaceIndex=null;
   if(replaceIndex===null)appendChat({role:'assistant',result});
   else {state.chat[replaceIndex]={role:'assistant',result};save();}
+  completedReply=replaceIndex??state.chat.length-1;
  }catch(error){
   if(generation!==chatGeneration)return;
   const code=controller.signal.reason==='timeout'?'timeout':error.message;
@@ -1537,7 +1648,7 @@ async function requestChat(replaceIndex=null){
   })[code]||T('تعذر الاتصال بخدمة المساعد الآن. أعد المحاولة.','The assistant could not connect. Please retry.');
  }finally{
   clearTimeout(timer);
-  if(generation===chatGeneration){chatting=false;chatRequest=null;updateChat();}
+  if(generation===chatGeneration){chatting=false;chatRequest=null;updateChat(false,false,completedReply);}
  }
 }
 function sendMessage(raw){

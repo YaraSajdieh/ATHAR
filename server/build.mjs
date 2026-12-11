@@ -1,4 +1,5 @@
 import {validateAssistantKnowledge} from './assistant-retrieval.mjs';
+import {validateResearchKnowledge} from './research-knowledge.mjs';
 import {readFile, readdir, mkdir, writeFile} from 'node:fs/promises';
 import {extname} from 'node:path';
 
@@ -19,10 +20,15 @@ async function collect(dir='dist',prefix=''){
 await collect();
 const knowledge=JSON.parse(await readFile('server/knowledge.json','utf8'));
 validateAssistantKnowledge(knowledge);
-const assistant=(await readFile('server/assistant-retrieval.mjs','utf8')).replace(/^export /gm,'');
-const facts=(await readFile('dist/assistant-facts.js','utf8')).replace(/^export /gm,'');
-const grounding=(await readFile('server/assistant-grounding.mjs','utf8')).replace(/^export /gm,'');
-const worker=await readFile('server/worker.mjs','utf8');
+const research=JSON.parse(await readFile('server/research-knowledge.json','utf8'));
+validateResearchKnowledge(research,knowledge.readiness.catalog);
+const modules=['dist/assistant-facts.js','server/assistant-retrieval.mjs','server/assistant-package-retrieval.mjs',
+ 'server/assistant-search.mjs','server/assistant-hybrid.mjs','server/worker.mjs'];
+const code=await Promise.all(modules.map(async path=>{
+ const source=await readFile(path,'utf8');
+ return path==='server/worker.mjs'?source:source.replace(/^export /gm,'');
+}));
 await mkdir('dist/server',{recursive:true});
 await writeFile('dist/server/index.js',
- `const ASSETS=${JSON.stringify(assets)};\nconst KNOWLEDGE=${JSON.stringify(knowledge)};\n`+facts+assistant+grounding+worker);
+ `const ASSETS=${JSON.stringify(assets)};\nconst KNOWLEDGE=${JSON.stringify(knowledge)};\n`+
+ `const RESEARCH_KNOWLEDGE=${JSON.stringify(research)};\n`+code.join('\n'));

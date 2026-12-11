@@ -2,7 +2,7 @@
 
 ATHAR is an Arabic-first civic document organizer for a Palestinian civic-tech hackathon. It provides a document wallet, service and travel preparation plans, expiry reminders, and Ask ATHAR. This is an independent demo. Use synthetic documents only.
 
-This export contains published ATHAR version 23, source commit `5861056da972ba9b1a101ff15ddbc1432d9a3d5b`, with local launch tooling. The existing published Site is managed separately.
+The advanced assistant development branch integrates the six-project research package, scoped preparation guidance, and a Gemini Search grounding pipeline. Publication is managed in Sites after the live evaluation gate.
 
 ## Run locally
 
@@ -25,6 +25,9 @@ The demonstration login credentials are intentionally public and displayed in th
 | `dist/` | Checked-in Arabic RTL and English LTR frontend, routes, styles, imagery, and shared calculation code |
 | `server/worker.mjs` | Worker runtime, same-origin assistant API, Gemini adapter, model fallback, request limits and response assembly |
 | `server/knowledge.json` | Curated government procedural records and readiness catalog with official links, jurisdiction and verification dates |
+| `server/research-knowledge.json` | Versioned research index with evidence status, jurisdiction, document class and source provenance |
+| `server/assistant-search.mjs` | Gemini Google Search grounding and verification against original authority pages |
+| `server/qa/` | Browser conversations and structural validation for the package fixtures |
 | `dist/assistant-facts.js` | Deterministic calendar, expiry and checklist calculations shared between the browser and Worker |
 | `server/build.mjs` | Builds the single Worker bundle at `dist/server/index.js` |
 | `server/local.mjs` | Node HTTP adapter for local development and Replit |
@@ -32,7 +35,7 @@ The demonstration login credentials are intentionally public and displayed in th
 | `server/*.test.mjs` | Readiness tests and backend tests with mocked provider calls |
 | `.openai/hosting.example.json` | Template for an optional, separately provisioned Sites deployment |
 
-The app covers adding, finding, grouping and previewing documents, building service and travel checklists, calculating readiness, and surfacing reminders. Its assistant uses Gemini to classify user intent and select a matching official procedure record, then assembles sourced answers from that record. This is lightweight retrieval-grounded generation without a separate vector service. With the optional consent, Gemini can also prioritize anonymous checklist findings. The primary model is `gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as the supported fallback. See [the assistant technical notes](server/README.md).
+The app covers adding, finding, grouping and previewing documents, building service and travel checklists, calculating readiness, and surfacing reminders. Ask ATHAR retains conversational scope and retrieves the relevant official evidence using Arabic-aware lexical ranking and Gemini when needed. The Worker can check missing details with Google Search and validates generated sections before showing them. With separate consent, Gemini can also prioritize anonymous checklist findings. The configured defaults are `gemini-3.5-flash-lite` and `gemini-3.1-flash-lite`. See [the assistant technical notes](server/README.md).
 
 ## Verify
 

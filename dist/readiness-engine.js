@@ -1,6 +1,8 @@
 import {calendarDays} from './assistant-facts.js';
 
 export function scopedField(record,field,jurisdiction){
+ const scoped=field==='documents'&&record?.scopeRequirements?.[jurisdiction];
+ if(scoped?.status==='verified')return scoped.value;
  const source=record?.fields?.[field];
  if(!source||source.status!=='verified')return null;
  return record.jurisdiction===jurisdiction||record.jurisdiction==='unknown'&&field==='authority'?source.value:null;

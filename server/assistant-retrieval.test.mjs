@@ -30,13 +30,13 @@ test('Passport follow-up keeps variant and scope until user explicitly changes t
  let first=ask('بدي أجدد جواز سفري');
  assert.match(first.clarification,/وين رح تقدّم/);
  let west=ask('بالضفة',first.route);
- assert.equal(west.route.record,'PASS-002');
+ assert.equal(west.route.record,'PASS-191');
  assert.equal(west.route.jurisdiction,'west_bank');
  let requirements=ask('وشو الأوراق اللي بتلزمني؟',west.route);
  assert.match(text(requirements),/الوثائق المطلوبة/);
  assert.equal(requirements.evidence.length,0);
  let lost=ask('عندي هوية بس الجواز ضايع',requirements.route);
- assert.equal(lost.route.record,'PASS-003');
+ assert.equal(lost.route.record,'PASS-199');
  assert.equal(lost.route.jurisdiction,'west_bank');
  let gaza=ask('قصدي بقطاع غزة، قديش الرسوم؟',lost.route);
  assert.equal(gaza.route.jurisdiction,'gaza');
@@ -66,7 +66,8 @@ test('A place of origin alone does not establish the fee jurisdiction',()=>{
 });
 test('A filing location correction after an adversative keeps the expired passport variant',()=>{
  const reply=ask('جوازي منتهي بس رح اقدم بالضفة كم الرسوم؟');
- assert.equal(reply.route.record,'PASS-002');
+ assert.equal(reply.route.record,'PASS-191');
+ assert.equal(reply.route.regionalCase,'expired');
  assert.equal(reply.route.jurisdiction,'west_bank');
  assert.equal(reply.route.intent,'fee');
  assert.equal(reply.evidence.length,0);
@@ -144,6 +145,7 @@ test('Fuzzy service spelling resolves a single mistyped letter',()=>{
 });
 test('Same procedure can offer different independently scoped fees',()=>{
  const fixture=structuredClone(knowledge);
+ delete fixture.assistantRegional;
  const gaza=fixture.readiness.catalog.find(r=>r.id==='PASS-002');
  fixture.readiness.catalog.push({...gaza,id:'PASS-007',variant:'renew',jurisdiction:'west_bank',aliases:[],
   fields:{fee:{status:'verified',value:{amount:88,currency:'ILS',scope:'west_bank'},source:gaza.source.url}}});
@@ -162,14 +164,15 @@ test('Lost-ID law is independent of filing jurisdiction without borrowing local 
  assert.match(text(first),/أقرب مركز شرطة.*15 يومًا/);
  assert.doesNotMatch(JSON.stringify(first),/2764/);
  const west=ask('بالضفة',first.route);
- assert.equal(west.route.record,'ID-002');
+ assert.equal(west.route.record,'ID-038');
  assert.equal(west.route.jurisdiction,'west_bank');
  assert.match(text(west),/ماذا ينص القانون/);
  const fee=ask('وقديش الرسوم؟',west.route);
  assert.equal(fee.route.jurisdiction,'west_bank');
  assert.match(text(fee),/غير مؤكدة.*الرسوم/);
  assert.equal(fee.evidence.length,0);
- assert.equal(fee.sources[0].url,'https://eportal.gov.ps/');
+ assert.match(fee.sources[0].url,/Details\/38$/);
+ assert.doesNotMatch(text(fee),/24 دينار|7 دينار/);
 });
 
 test('An unknown service jurisdiction still triggers a filing question',()=>{

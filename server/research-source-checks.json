@@ -1,0 +1,572 @@
+{
+  "reviews": {
+    "SRC_5b351d6b646a": {
+      "checkedAt": "2026-12-11",
+      "status": 200,
+      "contentReviewed": true,
+      "scope": "Consolidated Civil Affairs Law"
+    },
+    "SRC_7a17ee2a72ef": {
+      "checkedAt": "2026-12-11",
+      "status": 200,
+      "contentReviewed": true,
+      "scope": "Ordinary Gaza passport renewal procedure"
+    },
+    "SRC_e8fec74e36b3": {
+      "checkedAt": "2026-12-11",
+      "status": 200,
+      "contentReviewed": true,
+      "scope": "West Bank lost passport procedure"
+    },
+    "SRC_ea802f762579": {
+      "checkedAt": "2026-12-11",
+      "status": 200,
+      "contentReviewed": true,
+      "scope": "West Bank damaged passport procedure"
+    },
+    "SRC_91493d10dbdf": {
+      "checkedAt": "2026-12-11",
+      "status": 200,
+      "contentReviewed": true,
+      "scope": "Australia mission service only"
+    },
+    "SRC_7982a39c625a": {
+      "checkedAt": "2026-12-11",
+      "status": 200,
+      "contentReviewed": true,
+      "scope": "Australia mission service only"
+    },
+    "SRC_776b9af66ecc": {
+      "checkedAt": "2026-12-11",
+      "status": 200,
+      "contentReviewed": true,
+      "scope": "Passports Directorate remit, ministry contact and biometric transition"
+    },
+    "SRC_cdca348e755f": {
+      "checkedAt": "2026-12-11",
+      "status": 200,
+      "contentReviewed": false
+    },
+    "SRC_23494ecb377f": {
+      "checkedAt": "2026-12-11",
+      "status": 200,
+      "contentReviewed": false
+    },
+    "SRC_0a84593cd2a2": {
+      "checkedAt": "2026-12-11",
+      "status": 200,
+      "contentReviewed": false
+    },
+    "SRC_709c3dda2800": {
+      "checkedAt": "2026-12-11",
+      "status": 200,
+      "contentReviewed": false
+    },
+    "SRC_38d5452b4322": {
+      "checkedAt": "2026-12-11",
+      "status": 200,
+      "contentReviewed": true,
+      "scope": "Gaza driver licence inquiry procedure"
+    },
+    "SRC_c2dd82ee705c": {
+      "checkedAt": "2026-12-11",
+      "status": 200,
+      "contentReviewed": true,
+      "scope": "Gaza vehicle inquiry procedure"
+    },
+    "SRC_b23cd7846b7c": {
+      "checkedAt": "2026-12-11",
+      "status": 403,
+      "contentReviewed": false
+    },
+    "SRC_d50373b5ab6a": {
+      "checkedAt": "2026-12-11",
+      "status": 200,
+      "contentReviewed": true,
+      "scope": "Civil Affairs Directorate contact and responsibilities"
+    },
+    "SRC_2f6f13bf8795": {
+      "checkedAt": "2026-12-11",
+      "status": 200,
+      "contentReviewed": true,
+      "scope": "Salfit local published table, undated"
+    },
+    "SRC_f0e664f38e37": {
+      "checkedAt": "2026-12-11",
+      "status": 200,
+      "contentReviewed": true,
+      "scope": "Published civil affairs law copy"
+    },
+    "SRC_62b89e002a7c": {
+      "checkedAt": "2026-12-11",
+      "status": 200,
+      "contentReviewed": true,
+      "scope": "Dated embassy biometric rollout announcement"
+    }
+  },
+  "promotions": {
+    "PA_WB_LOST": {
+      "authority": {
+        "value": {
+          "ar": "تنص المواد 2 و5 و49 على اختصاص مديرية الأحوال المدنية وإبلاغ الدائرة المقيد بها صاحب الهوية.",
+          "en": "Articles 2, 5 and 49 address the Civil Affairs Directorate’s responsibility and require notifying the office where the cardholder is registered."
+        },
+        "sourceIds": [
+          "SRC_5b351d6b646a"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Civil Affairs Law Articles 2, 5 and 49(1), statutory responsibility only"
+      }
+    },
+    "PA_GZ_LOST": {
+      "authority": {
+        "value": {
+          "ar": "تنص المواد 2 و5 و49 على اختصاص مديرية الأحوال المدنية وإبلاغ الدائرة المقيد بها صاحب الهوية.",
+          "en": "Articles 2, 5 and 49 address the Civil Affairs Directorate’s responsibility and require notifying the office where the cardholder is registered."
+        },
+        "sourceIds": [
+          "SRC_5b351d6b646a"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Civil Affairs Law Articles 2, 5 and 49(1), statutory responsibility only"
+      }
+    },
+    "ATHAR06_WB_LOSS": {
+      "authority": {
+        "value": {
+          "ar": "تنص المواد 2 و5 و49 على اختصاص مديرية الأحوال المدنية وإبلاغ الدائرة المقيد بها صاحب الهوية.",
+          "en": "Articles 2, 5 and 49 address the Civil Affairs Directorate’s responsibility and require notifying the office where the cardholder is registered."
+        },
+        "sourceIds": [
+          "SRC_5b351d6b646a"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Civil Affairs Law Articles 2, 5 and 49(1), statutory responsibility only"
+      }
+    },
+    "ATHAR06_GZ_LOSS": {
+      "authority": {
+        "value": {
+          "ar": "تنص المواد 2 و5 و49 على اختصاص مديرية الأحوال المدنية وإبلاغ الدائرة المقيد بها صاحب الهوية.",
+          "en": "Articles 2, 5 and 49 address the Civil Affairs Directorate’s responsibility and require notifying the office where the cardholder is registered."
+        },
+        "sourceIds": [
+          "SRC_5b351d6b646a"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Civil Affairs Law Articles 2, 5 and 49(1), statutory responsibility only"
+      }
+    },
+    "PA_ABROAD_FIRST": {
+      "location": {
+        "value": {
+          "ar": "بحسب المادة 46 من قانون الأحوال المدنية: الممثلية الفلسطينية، أو المديرية عند عدم وجود ممثلية.",
+          "en": "Article 46 of the Civil Affairs Law identifies the Palestinian mission, or the Directorate where there is no mission."
+        },
+        "sourceIds": [
+          "SRC_5b351d6b646a"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Civil Affairs Law Article 46, only for Palestinians residing abroad"
+      }
+    },
+    "PA_ABROAD_LOST": {
+      "location": {
+        "value": {
+          "ar": "بحسب المادة 46 من قانون الأحوال المدنية: الممثلية الفلسطينية، أو المديرية عند عدم وجود ممثلية.",
+          "en": "Article 46 of the Civil Affairs Law identifies the Palestinian mission, or the Directorate where there is no mission."
+        },
+        "sourceIds": [
+          "SRC_5b351d6b646a"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Civil Affairs Law Article 46, only for Palestinians residing abroad"
+      }
+    },
+    "PA_ABROAD_DAMAGED": {
+      "location": {
+        "value": {
+          "ar": "بحسب المادة 46 من قانون الأحوال المدنية: الممثلية الفلسطينية، أو المديرية عند عدم وجود ممثلية.",
+          "en": "Article 46 of the Civil Affairs Law identifies the Palestinian mission, or the Directorate where there is no mission."
+        },
+        "sourceIds": [
+          "SRC_5b351d6b646a"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Civil Affairs Law Article 46, only for Palestinians residing abroad"
+      }
+    },
+    "ATHAR06_AB_ID": {
+      "location": {
+        "value": {
+          "ar": "بحسب المادة 46 من قانون الأحوال المدنية: الممثلية الفلسطينية، أو المديرية عند عدم وجود ممثلية.",
+          "en": "Article 46 of the Civil Affairs Law identifies the Palestinian mission, or the Directorate where there is no mission."
+        },
+        "sourceIds": [
+          "SRC_5b351d6b646a"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Civil Affairs Law Article 46, only for Palestinians residing abroad"
+      }
+    },
+    "PA_WB_DATA_CHANGE": {
+      "description": {
+        "value": {
+          "ar": "تنص المادة 48 على إبلاغ الدائرة المقيد بها بالتغيير مشفوعاً بالمستندات المؤيدة خلال 30 يوماً.",
+          "en": "Article 48 requires notifying the office where the cardholder is registered of the change, with supporting documents, within 30 days."
+        },
+        "sourceIds": [
+          "SRC_5b351d6b646a"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Civil Affairs Law Article 48, statutory notification duty"
+      }
+    },
+    "PA_GZ_DATA_CHANGE": {
+      "description": {
+        "value": {
+          "ar": "تنص المادة 48 على إبلاغ الدائرة المقيد بها بالتغيير مشفوعاً بالمستندات المؤيدة خلال 30 يوماً.",
+          "en": "Article 48 requires notifying the office where the cardholder is registered of the change, with supporting documents, within 30 days."
+        },
+        "sourceIds": [
+          "SRC_5b351d6b646a"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Civil Affairs Law Article 48, statutory notification duty"
+      }
+    },
+    "AUDIT_SAL_ID_FIRST": {
+      "authority": {
+        "value": {
+          "ar": "مديرية داخلية سلفيت",
+          "en": "Salfit Interior Directorate"
+        },
+        "sourceIds": [
+          "SRC_2f6f13bf8795"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Official governorate page identifies the local office. Applies only in Salfit."
+      },
+      "location": {
+        "value": {
+          "ar": "مديرية داخلية سلفيت في وسط مدينة سلفيت",
+          "en": "Salfit Interior Directorate in central Salfit"
+        },
+        "sourceIds": [
+          "SRC_2f6f13bf8795"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Official governorate page identifies the local office. Applies only in Salfit."
+      }
+    },
+    "AUDIT_SAL_ID_WORN": {
+      "authority": {
+        "value": {
+          "ar": "مديرية داخلية سلفيت",
+          "en": "Salfit Interior Directorate"
+        },
+        "sourceIds": [
+          "SRC_2f6f13bf8795"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Official governorate page identifies the local office. Applies only in Salfit."
+      },
+      "location": {
+        "value": {
+          "ar": "مديرية داخلية سلفيت في وسط مدينة سلفيت",
+          "en": "Salfit Interior Directorate in central Salfit"
+        },
+        "sourceIds": [
+          "SRC_2f6f13bf8795"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Official governorate page identifies the local office. Applies only in Salfit."
+      }
+    },
+    "AUDIT_SAL_ID_LOST": {
+      "authority": {
+        "value": {
+          "ar": "مديرية داخلية سلفيت",
+          "en": "Salfit Interior Directorate"
+        },
+        "sourceIds": [
+          "SRC_2f6f13bf8795"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Official governorate page identifies the local office. Applies only in Salfit."
+      },
+      "location": {
+        "value": {
+          "ar": "مديرية داخلية سلفيت في وسط مدينة سلفيت",
+          "en": "Salfit Interior Directorate in central Salfit"
+        },
+        "sourceIds": [
+          "SRC_2f6f13bf8795"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Official governorate page identifies the local office. Applies only in Salfit."
+      }
+    },
+    "AUDIT_SAL_BIO_PASS": {
+      "authority": {
+        "value": {
+          "ar": "مديرية داخلية سلفيت",
+          "en": "Salfit Interior Directorate"
+        },
+        "sourceIds": [
+          "SRC_2f6f13bf8795"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Official governorate page identifies the local office. Applies only in Salfit."
+      },
+      "location": {
+        "value": {
+          "ar": "مديرية داخلية سلفيت في وسط مدينة سلفيت",
+          "en": "Salfit Interior Directorate in central Salfit"
+        },
+        "sourceIds": [
+          "SRC_2f6f13bf8795"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Official governorate page identifies the local office. Applies only in Salfit."
+      }
+    },
+    "PASS-GZ-RENEW-01": {
+      "authority": {
+        "value": {
+          "ar": "وزارة الداخلية، مديريات الشق المدني في قطاع غزة",
+          "en": "Ministry of Interior, Civil Affairs directorates in the Gaza Strip"
+        },
+        "sourceIds": [
+          "SRC_7a17ee2a72ef"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Official Gaza ordinary passport renewal guide, procedure 40. Published procedure; operating status not checked."
+      },
+      "location": {
+        "value": {
+          "ar": "مديريات الشق المدني في محافظات قطاع غزة، بحسب جهة الاختصاص",
+          "en": "The competent Civil Affairs directorates in the Gaza governorates"
+        },
+        "sourceIds": [
+          "SRC_7a17ee2a72ef"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Official Gaza ordinary passport renewal guide, procedure 40. Published procedure; operating status not checked."
+      },
+      "fee": {
+        "value": {
+          "amount": 35,
+          "currency": "JOD",
+          "note": "الرسم المنشور لدليل غزة، وليس رسماً للضفة أو الجواز البيومتري أو البعثات."
+        },
+        "sourceIds": [
+          "SRC_7a17ee2a72ef"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Official Gaza ordinary passport renewal guide, procedure 40. Published procedure; operating status not checked."
+      },
+      "documents": {
+        "value": {
+          "ar": [
+            "صورة الهوية وشهادة الميلاد",
+            "أربع صور شخصية بخلفية زرقاء",
+            "إثبات مهنة عند وجودها",
+            "إقرار موقع من الأب أو الوصي للقاصر",
+            "توكيل رسمي للمقيمين في الخارج عند تقديم الطلب عبر هذا المسار"
+          ],
+          "en": [
+            "Copies of the ID card and birth certificate",
+            "Four personal photographs with a blue background",
+            "Proof of occupation when applicable",
+            "Signed declaration by the father or guardian for minors",
+            "Official power of attorney for applicants living abroad who use this route"
+          ]
+        },
+        "sourceIds": [
+          "SRC_7a17ee2a72ef"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Official Gaza ordinary passport renewal guide, procedure 40. Published procedure; operating status not checked."
+      }
+    },
+    "PASS-WB-LOST-01": {
+      "authority": {
+        "value": {
+          "ar": "الإدارة العامة للجوازات والجنسية، وزارة الداخلية الفلسطينية",
+          "en": "General Directorate of Passports and Nationality, Palestinian Ministry of Interior"
+        },
+        "sourceIds": [
+          "SRC_e8fec74e36b3"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Cabinet procedure 100, West Bank lost passport"
+      },
+      "contact": {
+        "value": {
+          "ar": "02-2946540 أو info@moi.pna.ps",
+          "en": "02-2946540 or info@moi.pna.ps"
+        },
+        "sourceIds": [
+          "SRC_e8fec74e36b3"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Cabinet procedure 100, West Bank lost passport public general directorate contact"
+      }
+    },
+    "PASS-WB-DAMAGED-01": {
+      "authority": {
+        "value": {
+          "ar": "الإدارة العامة للجوازات والجنسية، وزارة الداخلية الفلسطينية",
+          "en": "General Directorate of Passports and Nationality, Palestinian Ministry of Interior"
+        },
+        "sourceIds": [
+          "SRC_ea802f762579"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Cabinet procedure 94, West Bank damaged passport"
+      },
+      "contact": {
+        "value": {
+          "ar": "02-2946540 أو info@moi.pna.ps",
+          "en": "02-2946540 or info@moi.pna.ps"
+        },
+        "sourceIds": [
+          "SRC_ea802f762579"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Cabinet procedure 94, West Bank damaged passport public general directorate contact"
+      }
+    },
+    "PASS-WB-RENEW-01": {
+      "authority": {
+        "value": {
+          "ar": "الإدارة العامة للجوازات والجنسية، وزارة الداخلية الفلسطينية",
+          "en": "General Directorate of Passports and Nationality, Palestinian Ministry of Interior"
+        },
+        "sourceIds": [
+          "SRC_776b9af66ecc"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Ministry of Interior passport directorate page confirms responsibility for issuing Palestinian passports"
+      },
+      "contact": {
+        "value": {
+          "ar": "استعلامات الوزارة 138؛ ‎02-2946540؛ info@moi.pna.ps",
+          "en": "Ministry public inquiries: 138; 02-2946540; info@moi.pna.ps"
+        },
+        "sourceIds": [
+          "SRC_776b9af66ecc"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Current public ministry contact listed on the passports directorate page"
+      },
+      "description": {
+        "value": {
+          "ar": "تذكر وزارة الداخلية أنها انتقلت إلى إصدار جواز السفر البيومتري؛ الصفحة لا تنشر رسوم أو وثائق التجديد البيومتري.",
+          "en": "The Ministry of Interior reports that it transitioned to biometric passports. The page does not list biometric renewal fees or documents."
+        },
+        "sourceIds": [
+          "SRC_776b9af66ecc"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Ministry passport directorate page. Biometric transition only; no checklist or fee."
+      }
+    },
+    "PASS-ABROAD-RENEW-01": {
+      "description": {
+        "value": {
+          "ar": "أعلنت وزارة الداخلية في 18 نوفمبر 2026 وجود خدمة إصدار الجوازات البيومترية لدى بعثات في 11 دولة منها الأردن ومصر. اسأل البعثة المعنية عن خدمة حالتك الحالية.",
+          "en": "On 18 November 2026, the Ministry announced that missions in 11 countries, including Jordan and Egypt, offered biometric passport issuance. Ask the relevant mission what it can offer for your case today."
+        },
+        "sourceIds": [
+          "SRC_62b89e002a7c"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Dated ministry announcement covers the launch network at publication, not live availability or each service variant"
+      }
+    },
+    "PASS-ABROAD-LOST-01": {
+      "description": {
+        "value": {
+          "ar": "أعلنت وزارة الداخلية في 18 نوفمبر 2026 وجود خدمة إصدار الجوازات البيومترية لدى بعثات في 11 دولة منها الأردن ومصر. اسأل البعثة المعنية عن خدمة حالتك الحالية.",
+          "en": "On 18 November 2026, the Ministry announced that missions in 11 countries, including Jordan and Egypt, offered biometric passport issuance. Ask the relevant mission what it can offer for your case today."
+        },
+        "sourceIds": [
+          "SRC_62b89e002a7c"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Dated ministry announcement covers the launch network at publication, not live availability or each service variant"
+      }
+    },
+    "PASS-ABROAD-FIRST-01": {
+      "description": {
+        "value": {
+          "ar": "أعلنت وزارة الداخلية في 18 نوفمبر 2026 وجود خدمة إصدار الجوازات البيومترية لدى بعثات في 11 دولة منها الأردن ومصر. اسأل البعثة المعنية عن خدمة حالتك الحالية.",
+          "en": "On 18 November 2026, the Ministry announced that missions in 11 countries, including Jordan and Egypt, offered biometric passport issuance. Ask the relevant mission what it can offer for your case today."
+        },
+        "sourceIds": [
+          "SRC_62b89e002a7c"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Dated ministry announcement covers the launch network at publication, not live availability or each service variant"
+      }
+    },
+    "ATHAR05_GZ_DLQ": {
+      "online": {
+        "value": {
+          "ar": "تصنّف بوابة الخدمات الحكومية الاستعلام عن رخصة القيادة كاستعلام إلكتروني. لم يُختبر رابط التنفيذ.",
+          "en": "The Government Services Portal classifies the driving-licence inquiry as electronic. The execution link has not been tested."
+        },
+        "sourceIds": [
+          "SRC_38d5452b4322"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Government ePortal service description, not tested as working"
+      },
+      "documents": {
+        "value": {
+          "ar": [
+            "صفحة الاستعلام لا تسرد وثائق يجب إرفاقها."
+          ],
+          "en": [
+            "The inquiry page does not list any documents to attach."
+          ]
+        },
+        "sourceIds": [
+          "SRC_38d5452b4322"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Government ePortal service description, inquiry only, not licensing or registration"
+      }
+    },
+    "ATHAR05_GZ_VQ": {
+      "online": {
+        "value": {
+          "ar": "تصنّف بوابة الخدمات الحكومية الاستعلام عن بيانات المركبة كاستعلام إلكتروني. لم يُختبر رابط التنفيذ.",
+          "en": "The Government Services Portal classifies the vehicle-record inquiry as electronic. The execution link has not been tested."
+        },
+        "sourceIds": [
+          "SRC_c2dd82ee705c"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Government ePortal service description, not tested as working"
+      },
+      "documents": {
+        "value": {
+          "ar": [
+            "صفحة الاستعلام لا تسرد وثائق يجب إرفاقها."
+          ],
+          "en": [
+            "The inquiry page does not list any documents to attach."
+          ]
+        },
+        "sourceIds": [
+          "SRC_c2dd82ee705c"
+        ],
+        "checkedAt": "2026-12-11",
+        "evidenceBasis": "Government ePortal service description, inquiry only, not licensing or registration"
+      }
+    }
+  }
+}

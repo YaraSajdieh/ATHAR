@@ -654,3 +654,73 @@ dialog.document-detail {
 
 .assistant-chat .assistant-mode.is-guide { background: #eef2f4; color: #4b6074; }
 .assistant-chat .assistant-direct-answer { font-weight: 620; color: var(--navy); }
+
+/* Ask ATHAR answer evidence and follow-ups */
+.assistant-chat .chat-answer {
+ line-height: 1.65;
+ padding: 13px 15px;
+}
+.assistant-chat .chat-answer > p:not(.assistant-fee):not(.assistant-warning) { white-space: pre-line; }
+.assistant-chat .chat-answer p + p { margin-block-start: 8px; }
+.assistant-chat .chat-answer h3 { margin-block: 12px 4px; }
+.assistant-chat .chat-answer li + li { margin-block-start: 4px; }
+.assistant-chat .chat-answer .assistant-direct-answer { font-size: 1.02rem; }
+.assistant-chat .assistant-notice-block, .assistant-chat .assistant-suggestion-block {
+ background: #f0f6f4; color: var(--navy); border-inline-start: 2px solid #7aa89e;
+ padding: 7px 10px; border-radius: 7px;
+}
+.assistant-chat .assistant-suggested-list { color: #354b57; }
+.assistant-chat .assistant-service-card h3 { margin-block-start: 0; }
+.assistant-service-scope .icon { width: 14px; height: 14px; }
+.assistant-chat .chat-references { margin-block-start: 13px; }
+.assistant-chat .chat-references summary {
+ align-items: center; display: flex; gap: 7px; min-height: 39px;
+}
+.assistant-chat .chat-references summary .icon { color: var(--teal); width: 17px; height: 17px; }
+.assistant-source-count {
+ border-radius: 20px; background: var(--mint); color: var(--darkteal);
+ min-width: 23px; text-align: center; font-size: .76rem;
+}
+.assistant-chat .chat-references summary::after {
+ content: ''; width: 6px; height: 6px; border: solid var(--teal); border-width: 0 1px 1px 0;
+ margin-inline-start: auto; margin-inline-end: 6px; transform: rotate(45deg);
+}
+.assistant-chat .chat-references[open] summary::after { transform: rotate(225deg); }
+.assistant-chat .chat-answer .assistant-sources {
+ display: grid; gap: 7px; list-style: none; padding: 0; margin: 0 0 3px;
+}
+.assistant-chat .assistant-sources .assistant-source {
+ border-radius: 9px; border: 1px solid #dbe8e2; background: #fbfdfc; padding: 9px 10px; margin: 0;
+}
+.assistant-source-link {
+ display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 8px; align-items: start;
+ color: var(--navy); text-decoration: none; line-height: 1.4;
+}
+.assistant-source-link:hover strong { text-decoration: underline; }
+.assistant-source-link .icon { width: 16px; height: 16px; margin-block-start: 2px; color: var(--teal); }
+.assistant-source-link small { color: var(--muted); display: block; margin-block-start: 3px; }
+.assistant-source-meta { display: flex; flex-wrap: wrap; gap: 4px; margin-block-start: 7px; }
+.assistant-source-meta span {
+ background: #eaf2ef; color: #335b52; padding: 2px 6px; border-radius: 5px; font-size: .74rem;
+}
+.assistant-chat .assistant-followups { gap: 6px; }
+.assistant-chat .assistant-followups .btn {
+ min-height: 39px; max-width: 100%; padding-inline: 10px; white-space: normal; overflow-wrap: anywhere;
+}
+.assistant-chat .assistant-choices .btn { background: var(--mint); color: var(--darkteal); border-color: #b8d5cb; }
+.assistant-chat .assistant-choices .btn:hover { background: #d6e9e2; }
+@media (max-width: 520px) {
+ .assistant-chat .chat-answer { padding: 10px 11px; }
+ .assistant-chat .assistant-followups .btn { min-height: 42px; }
+ .assistant-source-link { gap: 6px; }
+}
+.assistant-search-suggestions {
+ margin-block: 10px 4px; padding-block-start: 7px; border-block-start: 1px solid var(--line);
+}
+.assistant-search-suggestions p { color: var(--muted); font-size: .82rem; font-weight: 600; }
+.assistant-search-suggestions p .icon { color: var(--teal); width: 15px; height: 15px; }
+.assistant-chat .chat-answer .assistant-search-suggestions ul {
+ list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 5px;
+}
+.assistant-chat .chat-answer .assistant-search-suggestions li { min-width: 0; margin: 0; }
+.assistant-search-suggestions .btn { min-height: 36px; padding-inline: 8px; text-align: start; white-space: normal; }
