@@ -1335,7 +1335,7 @@ const validSource=url=>{
   const parsed=new URL(url);
   return parsed.protocol==='https:'&&!parsed.username&&!parsed.password&&!parsed.port&&
    (parsed.hostname.endsWith('.gov.ps')||parsed.hostname.endsWith('.pna.ps')||
-    ['gov.ps','salfeet.plo.ps','gov.il','www.gov.il','moi.gov.jo','www.moi.gov.jo','mfa.gov.eg','www.mfa.gov.eg'].includes(parsed.hostname));
+    ['gov.ps','salfeet.plo.ps','eservices.mot.ps','gov.il','www.gov.il','moi.gov.jo','www.moi.gov.jo','mfa.gov.eg','www.mfa.gov.eg'].includes(parsed.hostname));
  }catch{return false;}
 };
 const sourceFieldLabels={
@@ -1410,7 +1410,7 @@ function chatMessage(m,index,last){
  const intent=m.result?.route?.intent;
  const fallback=m.result?.mode==='knowledge'?fallbackLabel(m.result.reason):'';
  const engine=m.result?.mode==='gemini'?(['hybrid','grounded_sections'].includes(m.result.composition)?T('إجابة مدعومة بالأدلة · Gemini','Gemini · evidence-grounded answer'):
-  T('بمساعدة Gemini','Gemini-assisted')):fallback;
+  m.result.composition==='guided'?T('إرشاد تحضيري · Gemini','Gemini · preparation guidance'):T('بمساعدة Gemini','Gemini-assisted')):fallback;
  const actions=report?.links||(intent==='analysis'?[walletAction()]:
   !m.result?.serviceCard&&!m.result?.route?.pending&&assistantReadinessId(m.result?.route)?[readinessAction(m.result.route)]:[]);
  const options=last&&!chatting?assistantOptions(m.result?.clarificationOptions):[];

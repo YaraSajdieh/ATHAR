@@ -22,7 +22,8 @@ function verifiedMock(init,routing={},plan={}){
  if(prompt.tools?.length)return provider({});
  if(data.evidence){
   plan.observe?.(data);
-  return provider({parts:plan.write?plan.write(data):data.evidence.map(fact=>({ref:fact.id,lines:fact.lines}))});
+  return provider({parts:plan.write?plan.write(data):data.evidence.map(fact=>fact.scope==='suggestion'?
+   {ref:fact.id,wording:0}:{ref:fact.id,lines:fact.lines})});
  }
  if(data.parts)return provider({accepted:plan.verify?plan.verify(data):data.parts.map(part=>part.index)});
  return provider({variant:'none',category:'none',query:'',...routing});
@@ -199,6 +200,66 @@ test('Hybrid generation receives scoped evidence and excludes private records',a
  assert.doesNotMatch(JSON.stringify(prompts),/private-wallet|private-document|private-plan|AB12345678/);
  assert.ok(answer.sources.some(source=>source.fields.includes('fee')));
 });
+const licenceOfficeQuestion='رخصة القيادة تالفة بالضفة، وين أقدم على بدل تالف؟';
+test('Missing exact facts still allow reviewed Gemini guidance when Search is off',async t=>{
+ const advice='للاستفسار عن بدل تالف، تواصل مع وزارة النقل والمواصلات الفلسطينية. اسأل أي مكتب يستقبل معاملتك في محافظتك، وهل تحتاج موعدًا قبل الزيارة.';
+ t.mock.method(globalThis,'fetch',async (url,init)=>{
+  const {prompt,data}=providerPayload(init);
+  assert.equal(prompt.tools,undefined);
+  if(data.evidence){
+   assert(data.evidence.every(fact=>fact.scope==='suggestion'));
+   assert(data.gaps.some(gap=>gap.field==='location'));
+  }
+  return verifiedMock(init,{}, {write:()=>[{ref:'suggest_contact',wording:1}]});
+ });
+ const reply=await (await call([licenceOfficeQuestion],fixtureKey,{body:{trace:true}})).json();
+ assert.equal(reply.mode,'gemini');
+ assert.equal(reply.composition,'guided');
+ assert.equal(reply.trace.search.status,'disabled');
+ assert.equal(reply.trace.provider.reviewer.status,'ok');
+ assert.deepEqual(reply.trace.evidence,[]);
+ assert.deepEqual(reply.trace.requestedFields,['location']);
+ assert.equal(reply.blocks.find(block=>block.type==='text')?.text,advice);
+ assert.equal(reply.blocks.find(block=>block.type==='text')?.kind,'suggestion');
+ assert(reply.sources.some(source=>source.origin==='directory'&&source.url==='https://eservices.mot.ps/portal/'));
+});
+
+test('An invented filing office cannot pass as advice even alongside a valid wording index',async t=>{
+ t.mock.method(globalThis,'fetch',async (url,init)=>verifiedMock(init,{}, {
+  write:()=>[{ref:'suggest_contact',wording:0,lines:[
+   'بتقدر تقدم طلب بدل تالف لرخصة القيادة من خلال مراجعة مديريات وزارة النقل والمواصلات في محافظتك.'
+  ]}],verify:()=>assert.fail('The proposed filing location must be rejected before the reviewer runs')
+ }));
+ const reply=await (await call([licenceOfficeQuestion],fixtureKey,{body:{trace:true}})).json();
+ assert.equal(reply.mode,'knowledge');
+ assert.equal(reply.reason,'evidence_validation');
+ const action=reply.blocks.find(block=>block.type==='text'&&block.kind==='suggestion')?.text;
+ assert.match(action,/وزارة النقل والمواصلات.*أي مكتب.*موعد/u);
+ assert(reply.sources.some(source=>source.origin==='directory'&&source.url==='https://eservices.mot.ps/portal/'));
+ assert.doesNotMatch(JSON.stringify(reply.blocks),/من خلال مراجعة مديريات|المعلومة غير مؤكدة ضمن نطاق/u);
+});
+
+test('Ordinary-to-biometric correction retains the checklist question and separates evidence',async()=>{
+ const question='شو أوراق تجديد الجواز الفلسطيني العادي في الضفة؟';
+ const reply=(await (await call([question],{}, {body:{trace:true}})).json());
+ assert.equal(reply.route.evidenceRecord,'PASS-091');
+ assert.equal(reply.trace.filingDocumentType,'palestinian_passport');
+ assert(reply.trace.evidence.some(fact=>fact.id==='documents'));
+ assert(reply.blocks.some(block=>block.type==='notice'&&block.claim==='documents'));
+ const corrected=await (await call([question,'قصدي إصدار بيومتري بدل جوازي العادي'],{}, {
+  body:{trace:true,context:reply.route}
+ })).json();
+ assert.equal(corrected.route.evidenceRecord,'PASS-191');
+ assert.equal(corrected.trace.filingDocumentType,'palestinian_biometric_passport');
+ assert.deepEqual(corrected.trace.requestedFields,['documents']);
+ assert(!corrected.trace.evidence.some(fact=>fact.id==='documents'));
+ assert(corrected.trace.gaps.some(gap=>gap.field==='documents'));
+ assert.match(corrected.blocks.map(block=>block.text).join(' '),/138/u);
+ assert(corrected.blocks.some(block=>block.kind==='suggestion'&&/أصلها.*نسخة/u.test(block.text)));
+ const switchedBack=await (await call(['قصدي العادي، مش البيومتري'],{}, {body:{trace:true,context:corrected.route}})).json();
+ assert.equal(switchedBack.trace.filingDocumentType,'palestinian_passport');
+ assert(switchedBack.trace.evidence.some(fact=>fact.id==='documents'));
+});
 test('Configured primary unavailable and malformed fallback response degrade safely',async t=>{
  const urls=[];
  t.mock.method(globalThis,'fetch',async url=>{
@@ -215,26 +276,25 @@ test('Configured primary unavailable and malformed fallback response degrade saf
  assert.equal(urls.length,3);
 });
 test('Natural Palestinian Arabic is displayed with its verified claim and source',async t=>{
- const sentence='إذا بدك تجدد الجواز العادي بغزة، الدليل الرسمي بيذكر 35 دينار أردني للمعاملة.';
+ const sentence='إذا ضاعت هويتك، المادة 49(1) بتنص على إنك تعمل محضر بأقرب مركز شرطة وتقدم طلب بدل فاقد خلال 15 يومًا من الفقد، وتبلّغ دائرة الأحوال المدنية اللي إنت مقيّد فيها وتنشر إعلان الفقد بصحيفة يومية.';
  t.mock.method(globalThis,'fetch',async (url,init)=>verifiedMock(init,{}, {
-  write:()=>[{ref:'fee',lines:[sentence]}],verify:({parts})=>{
-   assert.equal(parts[0].fact.id,'fee');
-   assert.deepEqual(parts[0].fact.lines,['35 دينار أردني']);
+  write:()=>[{ref:'legal_id_loss_report',lines:[sentence]}],verify:({parts})=>{
+   assert.equal(parts[0].fact.id,'legal_id_loss_report');
+   assert.match(parts[0].fact.lines[0],/أقرب مركز شرطة/u);
    return [0];
   }
  }));
- const data=await (await call(['كم رسوم تجديد الجواز في غزة؟'])).json();
+ const data=await (await call(['ضاعت هويتي بالضفة، شو الخطوات؟'])).json();
  assert.equal(data.mode,'gemini');
  assert.equal(data.composition,'hybrid');
- assert.equal(data.blocks[0].text,sentence);
- assert.equal(data.blocks[0].claim,'fee');
- assert.ok(data.sources.some(source=>source.fields.includes('fee')));
+ assert(data.blocks.some(block=>block.claim==='legal_id_loss_report'&&block.text===sentence));
+ assert(data.sources.some(source=>source.fields.includes('legal_id_loss_report')));
 });
 
 test('Unverified amounts, references, links, and semantic misstatements cannot reach the answer',async t=>{
  for(const [ref,sentence,checks] of [
   ['fee','رسوم المعاملة 850 دينار.',0],['duration','الرسوم غير موجودة.',0],
-  ['fee','راجع https://example.com للرسوم.',0],['fee','الرسوم 35 دينار ولكنها تشمل رسوم تصريح سفر.',1]
+  ['fee','راجع https://example.com للرسوم.',0],['fee','الرسوم 35 دينار ولكنها تشمل رسوم تصريح سفر.',0]
  ]){
   let verified=0;
   t.mock.method(globalThis,'fetch',async (url,init)=>verifiedMock(init,{}, {
@@ -510,7 +570,7 @@ test('English overseas ID answers localize statutory guidance and separate confi
 });
 
 test('A paid-tier grounding denial preserves generation and prevents search retries on follow-up',async t=>{
- const env={...fixtureKey,GEMINI_MODEL:'gemini-paid-test',GEMINI_FALLBACK_MODEL:'gemini-paid-test-fallback'};
+ const env={...fixtureKey,GEMINI_MODEL:'gemini-paid-test',GEMINI_FALLBACK_MODEL:'gemini-paid-test-fallback',GEMINI_SEARCH_MODEL:'gemini-paid-test'};
  const searches=[];
  t.mock.method(globalThis,'fetch',async (url,init)=>{
   const prompt=JSON.parse(init.body);

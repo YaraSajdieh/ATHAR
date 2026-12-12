@@ -33,7 +33,7 @@ test('Passport follow-up keeps variant and scope until user explicitly changes t
  assert.equal(west.route.record,'PASS-191');
  assert.equal(west.route.jurisdiction,'west_bank');
  let requirements=ask('وشو الأوراق اللي بتلزمني؟',west.route);
- assert.match(text(requirements),/الوثائق المطلوبة/);
+ assert.deepEqual(requirements.gaps,[{field:'documents',conflict:false}]);
  assert.equal(requirements.evidence.length,0);
  let lost=ask('عندي هوية بس الجواز ضايع',requirements.route);
  assert.equal(lost.route.record,'PASS-199');
@@ -71,7 +71,7 @@ test('A filing location correction after an adversative keeps the expired passpo
  assert.equal(reply.route.jurisdiction,'west_bank');
  assert.equal(reply.route.intent,'fee');
  assert.equal(reply.evidence.length,0);
- assert.match(text(reply),/غير مؤكدة.*الضفة الغربية/);
+ assert.deepEqual(reply.gaps,[{field:'fee',conflict:false}]);
 });
 test('Do not pick a fee for a single jurisdiction from an unresolved comparison',()=>{
  const reply=ask('قديش الرسوم بغزة والضفة لتجديد جواز؟');
@@ -84,7 +84,7 @@ test('Dialect processing-time questions do not cause an unrelated fee answer',()
   const reply=ask(question);
   assert.equal(reply.route.intent,'duration');
   assert.deepEqual(reply.route.fields,['duration']);
-  assert.match(text(reply),/مدة الإنجاز/);
+  assert.deepEqual(reply.gaps,[{field:'duration',conflict:false}]);
   assert.doesNotMatch(text(reply),/35/);
  }
 });
@@ -99,7 +99,7 @@ test('Two fields in one turn show known and unknown separately with field citati
  const answer=ask('كم الرسوم وبقدر أقدم أونلاين لتجديد الجواز في غزة؟');
  assert.equal(answer.route.record,'PASS-002');
  assert.match(text(answer),/35 دينار أردني/);
- assert.match(text(answer),/غير مؤكدة.*التقديم الإلكتروني/);
+ assert.deepEqual(answer.gaps,[{field:'online',conflict:false}]);
  assert.deepEqual(answer.sources[0].fields,['fee','authority','location']);
  assert.match(answer.sources[0].title,/وزارة الداخلية.*تجديد جواز/);
 });
@@ -121,7 +121,7 @@ test('Optional card claims carry their own source without duplicating links',()=
 test('Conflicting fields are identified rather than borrowed from another variant or jurisdiction',()=>{
  const corpus=structuredClone(knowledge);
  corpus.readiness.catalog.find(r=>r.id==='PASS-002').fields.fee={status:'conflicting',value:null};
- assert.match(text(ask('رسوم تجديد الجواز في غزة؟',{}, {},corpus)),/المراجع تختلف/);
+ assert.deepEqual(ask('رسوم تجديد الجواز في غزة؟',{}, {},corpus).gaps,[{field:'fee',conflict:true}]);
  assert.doesNotMatch(text(ask('رسوم تجديد الجواز في غزة؟',{}, {},corpus)),/35/);
 });
 test('Knowledge validation rejects duplicate IDs, wrong fee jurisdiction and untrusted sources',()=>{
@@ -169,7 +169,7 @@ test('Lost-ID law is independent of filing jurisdiction without borrowing local 
  assert.match(text(west),/ماذا ينص القانون/);
  const fee=ask('وقديش الرسوم؟',west.route);
  assert.equal(fee.route.jurisdiction,'west_bank');
- assert.match(text(fee),/غير مؤكدة.*الرسوم/);
+ assert.deepEqual(fee.gaps,[{field:'fee',conflict:false}]);
  assert.equal(fee.evidence.length,0);
  assert.match(fee.sources[0].url,/Details\/38$/);
  assert.doesNotMatch(text(fee),/24 دينار|7 دينار/);

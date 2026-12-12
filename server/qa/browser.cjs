@@ -34,6 +34,12 @@ const scenarios=[
   memo('شو الأوراق المطلوبة؟',{id:'PASS-002',scope:'west_bank',field:'documents',source:true,denyGazaFee:true,useful:'documents'}),
   memo('كم الرسوم؟',{id:'PASS-002',scope:'west_bank',source:true,...fee,useful:'fee'})
  ]},
+ {id:'passport-ordinary-to-biometric',turns:[
+  memo('شو أوراق تجديد الجواز الفلسطيني العادي في الضفة؟',{id:'PASS-002',scope:'west_bank',field:'documents',
+   filingType:'palestinian_passport',useful:'documents',ordinaryChecklist:true}),
+  memo('قصدي إصدار بيومتري بدل جوازي العادي',{id:'PASS-002',scope:'west_bank',field:'documents',
+   filingType:'palestinian_biometric_passport',useful:'documents',ordinaryChecklist:false,contact138:true})
+ ]},
  {id:'identity-renewal-clarification',turns:[
   memo('كيف أجدد هويتي؟',{service:'identity',pending:'variant'}),
   memo('تالفة',{id:'ID-003',pending:'jurisdiction'}),
@@ -70,7 +76,11 @@ const scenarios=[
  {id:'birth-first-overseas',lang:'en',turns:[memo('What documents are required for my child’s birth certificate if we apply abroad?',{id:'CIV-001',scope:'abroad',field:'documents',source:true})]},
  {id:'license-first-west-bank',turns:[memo('كيف بدي أطلع رخصة قيادة لأول مرة بالضفة الغربية؟',{id:'VEH-001',scope:'west_bank',source:true,action:true})]},
  {id:'license-renewal-gaza',turns:[memo('رخصتي منتهية، كيف أجدد رخصة القيادة في غزة؟',{id:'VEH-002',scope:'gaza',source:true})]},
- {id:'license-replacement-damaged',lang:'en',turns:[memo('Where do I apply to replace a damaged driving licence in the West Bank?',{id:'VEH-003',scope:'west_bank',field:'location',source:true})]},
+ {id:'license-replacement-damaged',lang:'en',turns:[memo('Where do I apply to replace a damaged driving licence in the West Bank?',{id:'VEH-003',scope:'west_bank',field:'location',source:true,useful:'location'})]},
+ {id:'license-office-without-evidence',turns:[memo('رخصة القيادة تالفة بالضفة، وين أقدم على بدل تالف؟',{
+  id:'VEH-003',scope:'west_bank',field:'location',source:true,useful:'location',safeFilingAdvice:true})]},
+ {id:'land-transfer-without-checklist',turns:[memo('شو بحتاج عشان أنقل ملكية أرض في الضفة؟',{
+  service:'property',scope:'west_bank',field:'documents',source:true,useful:'documents'})]},
  {id:'land-deed-west-bank',turns:[memo('بدي أطلع كوشان أرض لأول مرة في الضفة الغربية، وين أقدم الطلب؟',{id:'LAND-001',scope:'west_bank',field:'location',source:true,action:true})]},
  {id:'land-recover-deed',turns:[memo('ضاع كوشان الأرض في الضفة، شو أعمل؟',{id:'LAND-002',scope:'west_bank',source:true})]},
  {id:'land-authority',lang:'en',turns:[memo('Which authority is responsible for land and property records in the West Bank?',{ids:['LAND-003','LAND-001'],scope:'west_bank',source:true})]},
@@ -113,7 +123,7 @@ const categoryOf=scenario=>scenario.category||
 // Fixture contents are test inputs only. Reject accidental transcription changes.
 const workspace=process.env.ATHAR_FIXTURES_DIR;
 const fsPath=require('node:path');
-const knownSourceHosts=new Set(['gov.il','www.gov.il','piba.gov.il','salfeet.plo.ps','www.moi.gov.jo','moi.gov.jo',
+const knownSourceHosts=new Set(['gov.il','www.gov.il','piba.gov.il','salfeet.plo.ps','eservices.mot.ps','www.moi.gov.jo','moi.gov.jo',
  'www.mfa.gov.eg','mfa.gov.eg','www.mfa.gov.tr','mfa.gov.tr']);
 if(workspace){
  const read=name=>JSON.parse(fs.readFileSync(fsPath.join(workspace,name),'utf8'));
@@ -260,6 +270,14 @@ async function check(turn,{result,entry,answer,text}){
    'No verified destination result or request for the missing document/route');
  });
  if(turn.documentTypes)await trial('correct document class',()=>assert(turn.documentTypes.includes(route.documentType),String(route.documentType)));
+ if(turn.filingType)await trial('correct passport class for the current filing',()=>assert.equal(route.filingDocumentType,turn.filingType));
+ if(typeof turn.ordinaryChecklist==='boolean')await trial('ordinary checklist stays in its scope',()=>{
+  const checklist=result.blocks.some(b=>b.kind==='official'&&b.claim==='documents'&&b.type==='bullet');
+  if(turn.ordinaryChecklist){
+   assert(checklist);
+   assert(result.blocks.some(b=>b.type==='notice'&&b.claim==='documents'&&/العادي/u.test(b.text)));
+  }else assert(!checklist||entry.sources.some(source=>source.fields?.includes('documents')&&source.origin==='live'));
+ });
  if(turn.noLocalityFee)await trial('no locality-specific fee generalized',()=>{
   assert(!entry.sources.some(source=>new URL(source.url).hostname==='salfeet.plo.ps'&&source.fields?.includes('fee')));
   assert.doesNotMatch(text,/(?:^|[^٠-٩\d])(?:17|24|35|١٧|٢٤|٣٥)\s*(?:دينار|JOD)/iu);
@@ -274,19 +292,23 @@ async function check(turn,{result,entry,answer,text}){
   if(!entry.sources.some(s=>s.fields?.includes('fee')))assert.doesNotMatch(text,/\d+\s*(?:دينار|JOD)/u);
  });
  if(turn.useful)await trial('practical answer beyond a generic warning',()=>{
-  const narrative=narrow(result.blocks.filter(b=>b.type!=='heading').map(b=>b.text).join(' '));
-  const identified=/وزارة الداخلية|(?:مديرية|مديريات) الداخلية|الأحوال المدنية|Ministry of Interior|Civil Affairs/iu.test(narrative)||
-   Boolean(result.serviceCard?.authority);
-  const specificOfficial=entry.sources.some(source=>new URL(source.url).pathname.length>1&&
-   /(contact|office|branches|governorates|catalog|service|western|مدير|مكاتب|خدمات|اتصال)/iu.test(decodeURIComponent(source.url)));
-  const targeted=entry.sources.some(source=>source.fields?.includes(turn.useful));
-  switch(turn.useful){
-   case 'overview': assert(identified||specificOfficial,'No identified filing authority or service-specific official reference');break;
-   case 'location': assert(targeted||specificOfficial||identified&&/مكتب|مديرية|مديريات|اتصل|تواصل|office|directorate|contact/iu.test(narrative),
-    'No verified location or named official office/contact path');break;
-   case 'documents': assert(targeted||identified&&/نسخ|أصل|استمارة|هوية|جواز|صورة|copies|original|application|identity|passport|photo/iu.test(narrative),
-    'No verified list or concrete document preparation guidance with a named authority');break;
-   case 'fee': assert(targeted||identified&&/الرسوم|fee|cost/iu.test(narrative),'No verified fee or precise gap with named authority');break;
+  const substantive=result.blocks.filter(b=>!['heading','warning','notice'].includes(b.type));
+  const fields=turn.useful==='overview'?['location','documents','steps','application']:[turn.useful];
+  const verified=substantive.some(b=>b.kind==='official'&&fields.includes(b.claim)&&
+   entry.sources.some(source=>source.fields?.includes(b.claim)));
+  const action=substantive.filter(b=>b.kind==='suggestion').map(b=>b.text).join(' ');
+  const checkPoint={overview:/مكتب|موعد|قائمة|office|appointment|checklist/iu,
+   location:/مكتب|موعد|office|appointment/iu,documents:/نسخ|أصل|قائمة|copies|original|checklist/iu,
+   fee:/العملة|طريقة الدفع|currency|payment method/iu}[turn.useful];
+  const namedContact=/وزارة|الإدارة العامة|سلطة الأراضي|البعثة الفلسطينية|Ministry|Directorate|Land Authority|Palestinian mission/iu.test(action);
+  assert(verified||namedContact&&checkPoint.test(action)&&entry.sources.some(source=>source.fields?.includes('suggest_contact')),
+   'Expected a cited answer to the requested field or a named authority with a specific action. An uncertainty warning alone is insufficient.');
+ });
+ if(turn.safeFilingAdvice)await trial('a directory does not confirm where to file',()=>{
+  const advice=result.blocks.filter(block=>block.kind==='suggestion').map(block=>block.text).join(' ');
+  assert.doesNotMatch(advice,/بتقدر تقدم|يمكنك التقديم|التقديم (?:في|لدى)|من خلال مراجعة مديريات/u);
+  if(!entry.sources.some(source=>source.fields?.includes('location'))){
+   assert(result.blocks.some(block=>block.type==='notice'&&/لم أجد مرجعًا رسميًا يؤكد مكان التقديم/u.test(block.text)));
   }
  });
  if(turn.roadmap)await trial('actionable recovery roadmap',()=>assert(result.blocks.filter(b=>b.type==='step').length>=2));

@@ -62,8 +62,7 @@ function assistantModels(env){
  return {
   primaryModel,
   fallbackModel:valid(env.GEMINI_FALLBACK_MODEL,'gemini-3.1-flash-lite'),
-  searchModel:explicitSearchModel||primaryModel,
-  allowSearchFallback:!explicitSearchModel
+  searchModel:explicitSearchModel
  };
 }
 const modelCapabilities=new Map();
@@ -309,17 +308,14 @@ function mergeCivicFacts(research,legacy){
 
 async function hybridSearch(plan,env,signal){
  if(!env.GEMINI_API_KEY||!plan)return null;
- const {searchModel,fallbackModel,allowSearchFallback}=assistantModels(env);
- const search=model=>searchAssistantEvidence(plan,{model,signal,apiKey:env.GEMINI_API_KEY});
- const first=await search(searchModel);
- if(allowSearchFallback&&['unsupported','busy'].includes(first.status)&&fallbackModel!==searchModel&&!signal.aborted)return search(fallbackModel);
- return first;
+ const {searchModel}=assistantModels(env);
+ return searchModel?searchAssistantEvidence(plan,{model:searchModel,signal,apiKey:env.GEMINI_API_KEY}):null;
 }
 
-async function composeCivicReply(draft,turns,lang,env,signal,routedModel){
+async function composeCivicReply(draft,turns,lang,env,signal,routedModel,showTrace){
  const active=draft.route;
  if(assistantModelRouteIntents.includes(active.intent)){
-  const {evidence,...reply}=composeRetrieved(draft,lang);
+  const {evidence,gaps,...reply}=composeRetrieved(draft,lang);
   const candidate=readinessAnchor(draft.record,active);
   const preparation=verifiedPreparationPath(candidate,active);
   if(preparation){active.readinessId=preparation.id;active.readinessMode=preparation.kind;}
@@ -329,7 +325,8 @@ async function composeCivicReply(draft,turns,lang,env,signal,routedModel){
     item.category&&!item.when&&item.owner!=='supporter').map(item=>item.category))];
   }
   return json({...reply,mode:'knowledge',reason:'local',...(active.intent==='readiness'?
-   {anonymousPrioritizationAvailable:Boolean(env.GEMINI_API_KEY)}:{})});
+   {anonymousPrioritizationAvailable:Boolean(env.GEMINI_API_KEY)}:{}),...(showTrace?{
+   trace:{decision:'private_or_local_tool',requestedFields:active.fields,evidence:[],gaps:[]}}:{})});
  }
  if(draft.record&&((active.jurisdiction==='east_jerusalem'&&draft.record.jurisdiction!=='east_jerusalem')||
   active.documentType&&!legacyTypes.includes(active.documentType)&&draft.record.documentType!==active.documentType)){
@@ -337,7 +334,7 @@ async function composeCivicReply(draft,turns,lang,env,signal,routedModel){
   delete active.record;
  }
  const {evidence,gaps,...base}=composeRetrieved(draft,lang,{hybrid:true});
- const effectiveType=active.documentType||draft.record?.documentType;
+ const effectiveType=active.filingDocumentType||active.documentType||draft.record?.documentType;
  const researchRoute=effectiveType?{...active,documentType:effectiveType}:active;
  const research=researchAssistantEvidence(RESEARCH_KNOWLEDGE,{route:researchRoute,turns,lang,readinessCatalog});
  const anchor=readinessById.get(research.readinessId)||readinessAnchor(draft.record,active);
@@ -345,8 +342,10 @@ async function composeCivicReply(draft,turns,lang,env,signal,routedModel){
  if(anchor)active.record=anchor.id;
  const preparation=verifiedPreparationPath(anchor,active);
  if(preparation){active.readinessId=preparation.id;active.readinessMode=preparation.kind;}
- const supplements=gaps.length&&!draft.clarification?composeRetrieved({...draft,
-  route:{...active,fields:['authority','contact']}},lang,{hybrid:true}):null;
+ const contactRecord=active.service==='passport'&&active.jurisdiction==='west_bank'?
+  KNOWLEDGE.assistantRegional?.find(record=>record.id==='PASS-191'):null;
+ const supplements=!draft.clarification&&(gaps.length||!draft.record)?composeRetrieved({...draft,
+  record:draft.record||contactRecord,route:{...active,fields:['authority','contact']}},lang,{hybrid:true}):null;
  const catalog=mergeCivicFacts(supplements?.evidence.filter(item=>['authority','contact'].includes(item.id))||[],evidence);
  const regionalEvidence=research.evidence.filter(item=>!(item.id==='location'&&item.scope==='general_legal'&&
   catalog.some(fact=>fact.id==='legal_id_abroad')));
@@ -392,30 +391,41 @@ async function composeCivicReply(draft,turns,lang,env,signal,routedModel){
  const serviceCard=base.serviceCard||mappedRecord&&{record:mappedRecord.id,
   title:mappedRecord.title[lang==='en'?1:0],service:route.service,jurisdiction:route.jurisdiction};
  const payload={...rest,route,sources,...(search?{search}:{}),...(serviceCard?{serviceCard}:{})};
+ const provider={writer:{status:'skipped'},reviewer:{status:'skipped'}};
+ const trace=decision=>showTrace?{trace:{decision,requestedFields:route.fields,filingDocumentType:effectiveType||null,
+  evidence:facts.map(({id,scope,lines})=>({id,scope,lines})),gaps:missing.gaps,
+  advice:missing.advice.map(({id})=>id),provider,search:search||{status:assistantModels(env).searchModel?'not_needed':'disabled'}}}:{};
+ const direct=facts.some(fact=>!route.fields.length||route.fields.includes(fact.id));
+ const arranged=(main,advice)=>direct?[...main,...keep,...notices,...advice]:[...keep,...advice,...main,...notices];
  const fallback=(reason,error)=>json({...payload,
-  blocks:[...hybridSourceBlocks(facts,lang),...keep,...notices,...hybridSourceBlocks(missing.advice,lang)],
+  blocks:arranged(hybridSourceBlocks(facts,lang),hybridSourceBlocks(missing.advice,lang)),
   mode:'knowledge',reason,...(routedModel?{routingModel:routedModel}:{}),
+  ...trace(draft.clarification?'clarification':reason),
   ...(error?.diagnostic?{diagnostic:error.diagnostic,providerStatus:error.providerStatus}:{}),
   ...(error?.retryAfter?{retryAfter:error.retryAfter}:{})});
  if(draft.clarification)return fallback('local');
  if(!env.GEMINI_API_KEY)return fallback('unconfigured');
- if(!facts.length)return fallback('local');
+ if(!records.length)return fallback('local');
+ let phase='writer';
  try{
   const language=lang==='en'?'Use English for all generated answer lines.':'اكتب سطور الرد بالعربية الواضحة.';
-  const instructions=hybridWriterPrompt+' '+language+' Copy authority, contact, location and application lines exactly when including those fields. Render each amount without adding a second scope notice.';
+  const instructions=hybridWriterPrompt+' '+language+' Copy authority, contact, location, application, fee and duration lines exactly when including those fields.';
   const {model,parsed}=await modelJSON(instructions,{lang,conversation:turns,
-   focus:{service:route.service,variant:route.variant,documentType:route.documentType,
-    filingJurisdiction:route.jurisdiction,locality:route.locality,requestedFields:route.fields},
+   focus:{service:route.service,variant:route.variant,documentType:effectiveType,
+    filingJurisdiction:route.jurisdiction,locality:route.locality,requestedFields:route.fields},gaps:missing.gaps,
    evidence:records.map(({scopeNote,...record})=>record)},hybridSectionsSchema,env,{signal,timeout:14_000,noRetry:true,maxTokens:2000,temperature:.25});
+  provider.writer={status:'ok',model};
   const candidates=hybridDraft(parsed.parts,records,lang);
   if(!candidates.length)return fallback('evidence_validation');
-  const {parsed:review}=await modelJSON(hybridVerifierPrompt,{parts:candidates.map(({fact,lines},index)=>({index,fact,lines}))},
+  phase='reviewer';
+  const {model:reviewModel,parsed:review}=await modelJSON(hybridVerifierPrompt,{parts:candidates.map(({fact,lines},index)=>({index,fact,lines}))},
    hybridVerifySchema,env,{signal,timeout:10_000,noRetry:true,maxTokens:550});
+  provider.reviewer={status:'ok',model:reviewModel};
   if(!Array.isArray(review.accepted)||review.accepted.some(index=>!Number.isInteger(index)||index<0||index>=candidates.length))
    return fallback('evidence_validation');
   const accepted=new Set(review.accepted);
   const natural=candidates.filter((_,index)=>accepted.has(index));
-  if(!natural.some(part=>part.fact.scope!=='suggestion'))return fallback('evidence_validation');
+  if(!natural.length)return fallback('evidence_validation');
   const used=new Set(natural.map(part=>part.ref));
   const ranked=natural.filter(part=>part.fact.scope!=='suggestion');
   const leadField=route.fields.find(field=>facts.some(fact=>fact.id===field));
@@ -426,10 +436,16 @@ async function composeCivicReply(draft,turns,lang,env,signal,routedModel){
    const remaining=main.filter(block=>block.claim!==leadField);
    main.splice(0,main.length,...direct,...remaining);
   }
-  const advice=[...natural.filter(part=>part.fact.scope==='suggestion').flatMap(part=>hybridPartBlocks(part,lang)),
-   ...hybridSourceBlocks(missing.advice.filter(fact=>!used.has(fact.id)),lang)];
-  return json({...payload,blocks:[...main,...keep,...notices,...advice],route:{...route,model},mode:'gemini',composition:'hybrid'});
- }catch(error){return fallback(knowledgeReason(error),error);}
+  const advice=missing.advice.flatMap(fact=>{
+   const written=natural.find(part=>part.ref===fact.id);
+   return written?hybridPartBlocks(written,lang):hybridSourceBlocks([fact],lang);
+  });
+  const composition=ranked.length?'hybrid':'guided';
+  return json({...payload,blocks:arranged(main,advice),route:{...route,model},mode:'gemini',composition,...trace(composition)});
+ }catch(error){
+  provider[phase]={status:knowledgeReason(error),...(error.diagnostic?{diagnostic:error.diagnostic}:{})};
+  return fallback(knowledgeReason(error),error);
+ }
 }
 async function api(request,env){
  if(request.method!=='POST')return json({error:'method'},405,{allow:'POST'});
@@ -458,13 +474,14 @@ async function processInput(input,env){
   try{
    const {primaryModel,fallbackModel,searchModel}=assistantModels(env);
    const signal=AbortSignal.timeout(8000);
-   const names=[...new Set([primaryModel,fallbackModel,searchModel,...(input.includeCandidates===true?evaluationModels:[])])];
+   const names=[...new Set([primaryModel,fallbackModel,searchModel,...(input.includeCandidates===true?evaluationModels:[])].filter(Boolean))];
    const models=await Promise.all(names.map(model=>modelCapability(model,env.GEMINI_API_KEY,signal)));
    const probe=input.probeSearch===true&&models.some(model=>model.model===searchModel&&model.generateContent)?
     await probeAssistantSearch(searchModel,{apiKey:env.GEMINI_API_KEY}):null;
    return json({primary:primaryModel,fallback:fallbackModel,models,searchModel,
     ...(probe?{search:{model:searchModel,status:probe.status,searchPerformed:probe.searchPerformed,
-     providerStatus:probe.providerStatus,diagnostic:probe.diagnostic}}:{})});
+     providerStatus:probe.providerStatus,diagnostic:probe.diagnostic}}:
+     input.probeSearch===true&&!searchModel?{search:{status:'disabled',model:null,searchPerformed:false}}:{})});
   }catch(error){return providerError(error);}
  }
  if(input.mode==='prioritize')return env.GEMINI_API_KEY?prioritize(input,env):json({error:'unconfigured'},503);
@@ -496,7 +513,8 @@ async function processInput(input,env){
  if(identityNumber&&(/ارسل|ابعث|ابعت|اعطيك|اكتب|ادخل|send|share|type|submit/u.test(assistantNormalize(original))||original!==redact(original))){
   const text=lang==='ar'? 'ما تبعت رقم هويتك أو جوازك هون. بقدر أوضّح لك طريقة متابعة معاملتك بالمعلومات العامة. احكيلي اسم الخدمة ومكان التقديم.'
    :'Do not send your ID or passport number here. I can explain how to follow up using public information. Share the service name and where you applied.';
-  return json({route:{...context,intent:'clarify',fields:context.fields||[]},blocks:[{type:'answer',text}],sources:[],mode:'knowledge',reason:'local'});
+  return json({route:{...context,intent:'clarify',fields:context.fields||[]},blocks:[{type:'answer',text}],sources:[],mode:'knowledge',reason:'local',
+   ...(input.trace===true?{trace:{decision:'privacy_guard',requestedFields:[],evidence:[],gaps:[]}}:{})});
  }
  const find=semantic=>retrieveAssistant(KNOWLEDGE,{turns,context,lang,semantic});
  let draft=find(), routedModel, routingError;
@@ -523,7 +541,7 @@ async function processInput(input,env){
   return json({...base,mode:'knowledge',reason:knowledgeReason(routingError),
    ...(routingError.diagnostic?{diagnostic:routingError.diagnostic,providerStatus:routingError.providerStatus}:{})});
  }
- return composeCivicReply(draft,turns,lang,env,deadline,routedModel);
+ return composeCivicReply(draft,turns,lang,env,deadline,routedModel,input.trace===true);
 }
 
 export default {
