@@ -1312,6 +1312,7 @@ function chatActions(links){
 }
 function chatBlocks(blocks){
  let html='',list=[],last='',suggested=false;
+ let labeledSuggestion=(blocks||[]).some(block=>block.type==='heading'&&block.kind==='suggestion');
  const flush=()=>{
   if(!list.length)return;
   const tag=last==='step'?'ol':'ul';
@@ -1323,6 +1324,10 @@ function chatBlocks(blocks){
   const suggestion=block.kind==='suggestion';
   if(block.type!==last||suggestion!==suggested)flush();
   last=block.type;suggested=suggestion;
+  if(suggested&&!labeledSuggestion){
+   html+=`<p class="assistant-suggestion-label">${T('خطوة مقترحة','Suggested next step')}</p>`;
+   labeledSuggestion=true;
+  }
   if(last==='bullet'||last==='step'){list.push(block.text);continue;}
   const tone=last==='warning'?'assistant-warning':last==='notice'?'assistant-notice-block':last==='fee'?'assistant-fee':last==='answer'?'assistant-direct-answer':'';
   html+=last==='heading'?'<h3>'+esc(block.text)+'</h3>':
@@ -1583,7 +1588,8 @@ async function requestChat(replaceIndex=null){
  const requestedRecord=linked?.record;
  const context=previous?{intent:previous.intent,service:previous.service,variant:previous.variant,target:previous.target,
   record:previous.record,jurisdiction:previous.jurisdiction,fields:previous.fields,pending:previous.pending,pendingRetried:previous.pendingRetried,
-  documentType:previous.documentType,locality:previous.locality,hostCountry:previous.hostCountry,regionalCase:previous.regionalCase}:{};
+  documentType:previous.documentType,filingDocumentType:previous.filingDocumentType,shown:previous.shown,
+  locality:previous.locality,hostCountry:previous.hostCountry,regionalCase:previous.regionalCase}:{};
  if(requestedRecord&&!previous){
   context.record=requestedRecord;
   context.target='';

@@ -31,7 +31,7 @@ const serviceTerms={
  family:/سجل عائل|دفتر عائل|family record/u,marriage:/زواج|طلاق|marriage|divorce/u,
  death:/شهاده وفاه|تسجيل وفاه|death certificate/u,
  vehicle:/رخص(?:ه|تي) (?:سياره|مركبه)|ترخيص (?:سياره|مركبه)|vehicle registration/u,
- license:/رخص|driver.?s licen|driving licen/u,property:/كوشان|عقار|ملكيه|سند تسجيل|land deed|property/u,
+ license:/رخص|driver.?s licen|driving licen/u,property:/كوشان|عقار|ملكيه|سند تسجيل|(?:^| )(?:ال)?ارض(?: |$)|افراز|land deed|property/u,
  travel:/سفر|travel|trip/u
 };
 function assistantNormalize(input){
@@ -80,7 +80,7 @@ function assistantJurisdiction(text){
 function requestedFields(text){
  const duration=/مده|(?:كم|قديش)(?: [\p{Letter}]+){0,3} (?:وقت|الوقت|يوم|ايام|ساعه|ساعات)|(?:كم|قديش) (?:بطول|بتطول|بوخذ|بتوخذ|بياخذ|بتاخد|بتاخذ)|processing time|how long/u;
  const fields=[
-  ['fee',/رسوم|تكلف|بيكلف|بكلف|بتكلف|كم السعر|fee|cost|how much/u],
+  ['fee',/رسوم|(?:^| )[وفب]?(?:ال)?رسم(?: |$)|تكلف|بيكلف|بكلف|بتكلف|كم السعر|fee|cost|how much/u],
   ['duration',duration],
   ['documents',/(?:^| )(?:ال)?اوراق(?: |$)|وراق.*(لازم|تلزم)|الوثايق|الوثائق|مستند|شروط|متطلبات|شو (?:بحتاج|باحتاج|بدي اعبي)|what.*documents|requirement|paperwork/u],
   ['location',/(?:^| )(?:وين|اين)(?: |$)|\bwhere\b|location/u],['online',/اونلاين|اون لاين|الكترون|online/u],
@@ -129,12 +129,12 @@ function assistantCase(text,service){
   if(/تسجيل اول|first registration/u.test(text))return 'first_registration';
   if(/مستخرج|اخراج قيد|extract/u.test(text))return 'extract';
  }
- if(/ضاع|ضياع|ضايع|ضيعت|فقد|فاقد|مفقود|lost|missing/u.test(text))return service==='birth'?'duplicate':'lost';
- if(/تالف|تلف|ممزع|damag/u.test(text))return 'damaged';
+ if(/ضاع|ضياع|ضايع|ضيعت|فقد|فاقد|مفقود|انسرق|سرقوا|lost|missing/u.test(text))return service==='birth'?'duplicate':'lost';
+ if(/تالف|تلف|ممزع|ممزق|تمزق|تكسرت|damag/u.test(text))return 'damaged';
  if(/تصحيح|تعديل|صحح|correct|mismatch/u.test(text))return 'correction';
  if(/لاول|اول مره|(?:^| )جديد(?: |$)|first|initial/u.test(text))return 'first';
  if(/جدد|تجديد|منتهي|انته|بالي|renew|expir/u.test(text))return 'renew';
- if(service==='birth'&&/نسخه ثانيه|نسخه بديله|duplicate|second copy/u.test(text))return 'duplicate';
+ if(service==='birth'&&/نسخه ثانيه|نسخه بديله|شهاده (?:ميلاد )?ثانيه|duplicate|second copy/u.test(text))return 'duplicate';
  if(service==='birth'&&/(?:تسجيل|اسجل|بسجل|نسجل|register).*(?:ميلاد|مولود|ولاده|birth)/u.test(text))return 'register';
  return 'none';
 }
@@ -220,8 +220,8 @@ const clarificationChoices={
 };
 function clarificationSlot(text){
  const answer=text.replace(/^(?:(?:قصدي|قصدت|يعني|هي|هو|بالنسبه الي|i mean|it is|it s) )+/u,'');
- if(/^(?:مفقوده?|ضايعه?|ضاعت?|بدل فاقد|lost|missing)$/u.test(answer))return 'lost';
- if(/^(?:تالفه?|تلفت?|ممزقه?|بدل تالف|damaged)$/u.test(answer))return 'damaged';
+ if(/^(?:مفقوده?|ضايعه?|ضاعت?|انسرقت?|بدل فاقد|lost|missing)$/u.test(answer))return 'lost';
+ if(/^(?:تالفه?|تلفت?|ممزقه?|تمزقت?|مكسوره?|بدل تالف|damaged)$/u.test(answer))return 'damaged';
  if(/^(?:قديمه?|باليه?|منتهيه?|تجديد|worn|expired|renew|renewal)$/u.test(answer))return 'renew';
  if(/^(?:تعديل(?: البيانات| الاسم)?|تصحيح(?: البيانات| الاسم)?|change details|correct details|correction)$/u.test(answer))return 'correction';
  if(/^(?:اول مره|لاول مره|اصدار لاول مره|first(?: issuance)?)$/u.test(answer))return 'first';
@@ -246,7 +246,7 @@ export function retrieveAssistant(knowledge,{turns,context={},semantic={},lang='
  const previousService=!selectingService&&context.service&&context.service!=='none'?context.service:undefined;
  const earlierService=!selectingService&&Object.keys(serviceTerms).find(service=>serviceTerms[service].test(earlier));
  const focalService=Object.keys(serviceTerms).find(service=>serviceTerms[service].test(focal));
- const borderQuestion=/بقدر اسافر|بسمحولي|معبر|دخول (?:الاردن|مصر)|تاشيره|فيزا|crossing|border|visa/u.test(text);
+ const borderQuestion=/بقدر (?:اسافر|اعبر)|بسمحولي|معبر|دخول (?:الاردن|مصر)|تاشيره|فيزا|crossing|border|visa/u.test(text);
  const explicitService=(borderQuestion||priorPending==='document_type'&&context.service==='travel'?'travel':null)||focalService||
   Object.keys(serviceTerms).find(service=>serviceTerms[service].test(text))||(!previousService&&typoService(text));
  const activeService=previousService||earlierService;
@@ -261,7 +261,7 @@ export function retrieveAssistant(knowledge,{turns,context={},semantic={},lang='
  const permissionIntent=/صور|ملف pdf|ocr|scan.*document/u.test(text)&&/فحص|تحلل|تقرا|scan|analy/u.test(text)?'analysis':
   /(?:اريد|جيب|اعرض|ورجيني|show).*(?:اختي|اخوي|ابني|زوجتي|اختك|sister|brother).*(?:بيانات|رقم)|(?:بيانات|رقم|معلومات).*(?:اختي|اخوي|زوجتي|sister|brother)/u.test(text)?'family_private':
   /تذكير|reminder|notification/u.test(text)?'reminders':
-  !borderQuestion&&/جاهز|جاهزي|شو ناقصني|ايش ناقص|الوثايق الناقص|الوثائق الناقص|what am i missing|readiness|ready.*travel/u.test(text)?'readiness':
+  !borderQuestion&&/جاهز|جاهزي|شو ناقصني|ايش ناقص|ضل علي.*(?:اجهز|تحضير|السفر)|الوثايق الناقص|الوثائق الناقص|what am i missing|readiness|ready.*travel/u.test(text)?'readiness':
   /شو المعاملات.*ما خلص|خططي|saved plans|my plans/u.test(text)?'plans':
   /الوثايق.*انتها|الوثائق.*تنتهي|expiring.*documents|expiry dates/u.test(text)?'expiry':
   /المحفظه|my wallet|وثايقي المسجله/u.test(text)?'wallet':null;
@@ -306,7 +306,7 @@ export function retrieveAssistant(knowledge,{turns,context={},semantic={},lang='
   Object.keys(assistantDocumentTypes).find(key=>assistantDocumentTypes[key].test(text)&&
    (!key.endsWith('_passport')||['passport','travel'].includes(service))&&
    !(service==='passport'&&['palestinian_passport','palestinian_biometric_passport'].includes(key)))||
-  (service==='travel'&&/جواز فلسطيني|palestinian passport/u.test(text)?'palestinian_passport':null)||
+  (service==='travel'&&/جواز (?:سفر )?فلسطيني|palestinian passport/u.test(text)?'palestinian_passport':null)||
   (service==='license'&&scope==='east_jerusalem'&&/وثيقه اسراي+لي|israeli document/u.test(text)?'israeli_driving_license':null);
  const documentType=namedType||(sameTopic?context.documentType:null)||semantic.documentType;
  const filingDocumentType=documentType||(service==='passport'&&scope==='west_bank'?'palestinian_biometric_passport':null);
@@ -370,13 +370,15 @@ export function retrieveAssistant(knowledge,{turns,context={},semantic={},lang='
    t('تمام، التقديم في '+scopeNames[0]+'. اختار الحالة المناسبة من الخيارات.','Got it, you will apply in '+scopeNames[1]+'. Choose the option that fits your case.'):
    repeated?t('حدد نوع المعاملة من الخيارات حتى أعطيك معلومات مناسبة لحالتك.','Choose a transaction type so I can tailor the information to your case.'):
     service==='identity'?
-     t('هل الهوية قديمة أو تالفة، أم مفقودة، أم تريد تعديل بياناتها أو إصدارها لأول مرة؟','Is the card worn, damaged, or lost? Do you want to correct the details or apply for your first card?'):
-     t('هل تريد إصدار جواز لأول مرة، تجديده، استبدال جواز مفقود أو تالف، أم تعديل بياناته؟','Is this a first passport, renewal, lost or damaged replacement, or correction?'),
+     t('هويتك ضايعة، تالفة، قديمة، ولا بدك تعدّل بياناتها؟','Is your card lost, damaged, or worn, or do you need to correct the details?'):
+     t('بدك تطلع جواز لأول مرة، تجدّده، تستبدل جواز ضايع أو تالف، ولا تعدّل بياناته؟','Is this a first passport, renewal, lost or damaged replacement, or correction?'),
   jurisdiction:service==='travel'?
    t('من وين رح تسافر؟ معرفة مكان الانطلاق بتساعدنا نراجع شروط الدخول والمسار المناسب لوثيقة سفرك.','Where will you travel from? The departure region helps narrow down the route and entry checks for your travel document.'):
    repeated?
    t('اختار مكان التقديم من الخيارات حتى أقدر أراجع المعلومات الخاصة بمنطقتك.','Choose where you will apply so I can check information for that jurisdiction.'):
-   t('وين رح تقدّم المعاملة: بالضفة الغربية، بقطاع غزة، بالقدس الشرقية، أو خارج فلسطين؟','Where will you apply: the West Bank, Gaza, East Jerusalem, or abroad?'),
+   priorPending==='variant'&&service==='identity'&&variant==='lost'?
+    t('تمام، معاملتك هي إصدار هوية بدل فاقد. وين بدك تقدّمها؟','Got it. You need to replace a lost ID. Where will you apply?'):
+    t('وين رح تقدّم المعاملة: بالضفة الغربية، بقطاع غزة، بالقدس الشرقية، أو خارج فلسطين؟','Where will you apply: the West Bank, Gaza, East Jerusalem, or abroad?'),
   document_type:t('أي نوع وثيقة سفر رح تستخدم؟ الاختيار بيساعدني أتحقق من شروط الدخول المناسبة.','Which type of travel document will you use? This determines which entry rules apply.'),
   service:repeated?t('اكتب اسم الوثيقة أو اختار واحدة من الخيارات.','Type the document name or pick an option.'):
    t('أي وثيقة أو معاملة بتقصد؟','Which document or service do you mean?')

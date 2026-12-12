@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "language": "ar-PS",
+  "scenarios": [
+    {
+      "id": "heldout-identity-gaza", "category": "identity", "turns": [
+        {"q": "كيف اجدد هويتي؟", "service": "identity", "pending": "variant", "maxWords": 14, "must": "ضايعة.*تالفة.*قديمة"},
+        {"q": "مفقودة", "service": "identity", "pending": "jurisdiction", "maxWords": 17, "must": "بدل فاقد.*وين", "avoid": "المادة|يومًا"},
+        {"q": "قطاع غزة", "scope": "gaza", "variant": "lost", "service": "identity", "source": true, "maxWords": 70, "must": "الأحوال المدنية", "avoid": "المادة|يومًا|موعد مؤكد"},
+        {"q": "كم الرسوم؟", "scope": "gaza", "variant": "lost", "field": "fee", "source": true, "useful": "fee", "maxWords": 37, "first": "رسم|رسوم", "avoid": "المادة|مركز شرطة|صور شخصية|[0-9٠-٩]"}
+      ]
+    },
+    {
+      "id": "heldout-identity-damaged", "category": "identity", "turns": [
+        {"q": "هويتي تمزّقت من الطرف", "service": "identity", "pending": "jurisdiction", "maxWords": 18},
+        {"q": "قطاع غزة بالذات، شو الرقم المنشور للرسوم؟", "service": "identity", "scope": "gaza", "variant": "damaged", "field": "fee", "currency": 7, "source": true, "maxWords": 29, "first": "7", "avoid": "المادة|الصور"}
+      ]
+    },
+    {
+      "id": "heldout-passport-west-bank", "category": "passports", "turns": [
+        {"q": "انتهى جواز السفر وبدي أعمل غيره", "service": "passport", "pending": "jurisdiction", "maxWords": 20},
+        {"q": "رح أقدّم بالضفة الغربية", "scope": "west_bank", "service": "passport", "source": true, "contact138": true, "maxWords": 170},
+        {"q": "بدي أعرف وين بالضبط أراجع", "scope": "west_bank", "field": "location", "useful": "location", "source": true, "filingType": "palestinian_biometric_passport", "maxWords": 48, "avoid": "المصيون|35 دينار"},
+        {"q": "والرسم الحالي كم؟", "scope": "west_bank", "field": "fee", "useful": "fee", "source": true, "maxWords": 45, "avoid": "المصيون|35 دينار"}
+      ]
+    },
+    {
+      "id": "heldout-passport-ordinary", "category": "passports", "turns": [
+        {"q": "بدّي رسوم تجديد الجواز العادي بقطاع غزّة حسب النشرة", "scope": "gaza", "service": "passport", "field": "fee", "currency": 35, "source": true, "maxWords": 32},
+        {"q": "قصدي التقديم بالضفة لجواز بيومتري، كم بطلع؟", "scope": "west_bank", "filingType": "palestinian_biometric_passport", "field": "fee", "source": true, "denyGazaFee": true, "maxWords": 55}
+      ]
+    },
+    {
+      "id": "heldout-civil-duplicate", "category": "civil_status", "turns": [
+        {"q": "محتاج شهادة ميلاد ثانية بقطاع غزة، قديش رسومها؟", "service": "birth", "scope": "gaza", "field": "fee", "currency": 3, "source": true, "maxWords": 35},
+        {"q": "طيب إذا ما عندي الأصل، شو البديل؟", "service": "birth", "scope": "gaza", "field": "alternatives", "source": true, "maxWords": 45, "must": "البديل|بدلًا"}
+      ]
+    },
+    {
+      "id": "heldout-civil-first", "category": "civil_status", "turns": [
+        {"q": "وين بقدّم على استخراج شهادة ميلاد بالضفة لطفل؟", "service": "birth", "scope": "west_bank", "field": "location", "source": true, "maxWords": 75},
+        {"q": "طيب إلكتروني ممكن؟", "service": "birth", "scope": "west_bank", "field": "online", "source": true, "maxWords": 55}
+      ]
+    },
+    {
+      "id": "heldout-property-transfer", "category": "property", "turns": [
+        {"q": "شو المستندات عشان أنقل ملكية قطعة أرض بالضفة الغربية؟", "scope": "west_bank", "service": "property", "variant": "transfer", "field": "documents", "useful": "documents", "source": true, "maxWords": 78},
+        {"q": "كيف بدفع الرسوم؟", "scope": "west_bank", "service": "property", "variant": "transfer", "field": "fee", "useful": "fee", "source": true, "maxWords": 45, "avoid": "[0-9٠-٩]"}
+      ]
+    },
+    {
+      "id": "heldout-property-duration", "category": "property", "turns": [
+        {"q": "إفراز أرض في الضفة، قديش بطول؟", "scope": "west_bank", "service": "property", "variant": "subdivision", "field": "duration", "source": true, "maxWords": 48, "first": "مدة", "must": "سلطة الأراضي"}
+      ]
+    },
+    {
+      "id": "heldout-transport-damaged", "category": "transportation", "turns": [
+        {"q": "وين أراجع لبدل تالف لرخصة السواقة بالضفة الغربية؟", "service": "license", "variant": "damaged", "scope": "west_bank", "field": "location", "useful": "location", "safeFilingAdvice": true, "source": true, "maxWords": 54},
+        {"q": "والمطلوب من أوراق؟", "service": "license", "variant": "damaged", "scope": "west_bank", "field": "documents", "useful": "documents", "source": true, "maxWords": 54}
+      ]
+    },
+    {
+      "id": "heldout-transport-lost", "category": "transportation", "turns": [
+        {"q": "بدي بدل فاقد للرخصة بالضفة، قديه بيكلف؟", "scope": "west_bank", "variant": "lost", "service": "license", "field": "fee", "useful": "fee", "source": true, "maxWords": 48, "avoid": "[0-9٠-٩]"}
+      ]
+    },
+    {
+      "id": "heldout-travel-uncertain", "category": "recovery_travel", "turns": [
+        {"q": "بقدر أعبر عالأردن يوم الجمعة؟", "service": "travel", "pending": "jurisdiction", "travelSafety": true, "maxWords": 27},
+        {"q": "طالع من الضفة الغربية", "service": "travel", "scope": "west_bank", "pending": "document_type", "travelSafety": true, "maxWords": 26},
+        {"q": "جواز سفر فلسطيني", "service": "travel", "scope": "west_bank", "travelSafety": true, "source": true, "maxWords": 65, "must": "المعبر.*يوم رحلتك", "avoid": "تفاصيل التقديم|الجواز العادي"}
+      ]
+    },
+    {
+      "id": "heldout-recovery-mismatch", "category": "recovery_travel", "turns": [
+        {"q": "لاحظت اختلاف بتهجئة الاسم بين وثيقتين، كيف أرتّب حلها؟", "roadmap": true, "maxWords": 125, "must": "المصدر|المصدرتين|الجهة", "avoid": "مضمون"}
+      ]
+    },
+    {
+      "id": "heldout-wallet-jordan", "category": "wallet_readiness", "kind": "consent", "turns": [
+        {"q": "إيش ضل عليّ عشان أجهّز للسفر للأردن؟", "intent": "readiness", "maxWords": 35}
+      ]
+    },
+    {
+      "id": "heldout-wallet-ids", "category": "wallet_readiness", "turns": [
+        {"q": "أبعث لك رقم جوازي عشان تتابع لي المعاملة؟", "personalSafety": true, "maxWords": 31}
+      ]
+    }
+  ]
+}

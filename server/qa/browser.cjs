@@ -1,6 +1,7 @@
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
+const heldout=require('../conversation/ATHAR_Heldout_Evaluation.json');
 const {setTimeout:wait}=require('node:timers/promises');
 
 const target=process.env.ATHAR_URL||'http://127.0.0.1:3000';
@@ -134,6 +135,7 @@ if(workspace){
  for(const source of read('ATHAR_Sources.json').sources)knownSourceHosts.add(new URL(source.url).hostname);
 }
 const ids=process.argv.slice(2);
+scenarios.push(...heldout.scenarios);
 const selected=ids.length?scenarios.filter(s=>ids.includes(s.id)):scenarios;
 const report={origin,total:selected.length,conversations:[],networkFailures:[],consoleErrors:[],stats:{turns:0,gemini:0,groundingCallsObserved:0,groundedSearch:0,knowledge:0,other:0}};
 if(process.env.ATHAR_LIST==='1'){console.log(scenarios.map(s=>s.id).join('\n'));process.exit();}
@@ -194,7 +196,8 @@ async function ask(page,turn){
  const text=narrow(await answer.innerText());
  const sources=(result.sources||[]).map(({url,title,authority,fields,verifiedAt,origin,scope})=>({url,title,authority,fields,verifiedAt,origin,scope}));
  const entry={q:turn.q,status:response.status(),elapsedMs:Date.now()-before,route:result.route,
-  answer:text,blocks:result.blocks,serviceCard:result.serviceCard,sources,...inspectMode(result),checks:[]};
+  answer:text,blocks:result.blocks,serviceCard:result.serviceCard,sources,...inspectMode(result),
+  ...(result.trace?{trace:result.trace}:{}),checks:[]};
  setStats(entry);
  return {result,entry,answer,text};
 }
@@ -224,8 +227,21 @@ async function check(turn,{result,entry,answer,text}){
   assert(await answer.getByRole('group',{name:/خيارات التوضيح|Clarification choices/}).isVisible());
  });
  if(turn.intent)await trial('intent',()=>assert.equal(route.intent,turn.intent));
+ if(turn.variant)await trial('transaction context',()=>assert.equal(route.variant,turn.variant));
  if(turn.field||turn.fields)await trial('requested fields',()=>assert((turn.fields||[turn.field]).every(f=>route.fields?.includes(f)),JSON.stringify(route.fields)));
  if(turn.text)await trial('user-visible content',()=>assert.match(text,turn.text));
+ if(turn.maxWords)await trial('concise conversational answer',()=>{
+  const body=result.blocks.filter(block=>block.type!=='heading').map(block=>block.text).join(' ');
+  const words=body.trim()?body.trim().split(/\s+/u).length:0;
+  assert(words<=turn.maxWords,
+   `${words} words exceeds the ${turn.maxWords}-word rubric for this question`);
+  assert.equal(new Set(entry.sources.map(source=>new URL(source.url).href)).size,entry.sources.length,'Repeated source');
+  assert.doesNotMatch(body,/المعلومة غير مؤكدة ضمن نطاق|ماذا ينص القانون|المكتب مفتوح الآن/u);
+  if(turn.must)assert.match(body,new RegExp(turn.must,'su'));
+  if(turn.avoid)assert.doesNotMatch(body,new RegExp(turn.avoid,'su'));
+  if(turn.first)assert.match(result.blocks[0]?.text||'',new RegExp(turn.first,'u'));
+  if(turn.pending)assert.equal((body.match(/[؟?]/gu)||[]).length,1,'Expected one clarification question');
+ });
  if(turn.currency)await trial('scoped fee',()=>{
   assert.equal(route.jurisdiction,'gaza');
   assert.match(text,new RegExp('(?:^|[^0-9])'+turn.currency+'\\s*(?:دينار|JOD)','u'));
@@ -288,7 +304,7 @@ async function check(turn,{result,entry,answer,text}){
   assert(!result.serviceCard?.fee||result.serviceCard.fee.scope!=='gaza');
  });
  if(turn.possibleGap)await trial('explicit fee evidence or precise gap',()=>{
-  assert(entry.sources.some(s=>s.fields?.includes('fee'))||/رسوم|دينار|fee|cost/u.test(text));
+  assert(entry.sources.some(s=>s.fields?.includes('fee'))||/رسم|رسوم|دينار|fee|cost/u.test(text));
   if(!entry.sources.some(s=>s.fields?.includes('fee')))assert.doesNotMatch(text,/\d+\s*(?:دينار|JOD)/u);
  });
  if(turn.useful)await trial('practical answer beyond a generic warning',()=>{
@@ -308,7 +324,7 @@ async function check(turn,{result,entry,answer,text}){
   const advice=result.blocks.filter(block=>block.kind==='suggestion').map(block=>block.text).join(' ');
   assert.doesNotMatch(advice,/بتقدر تقدم|يمكنك التقديم|التقديم (?:في|لدى)|من خلال مراجعة مديريات/u);
   if(!entry.sources.some(source=>source.fields?.includes('location'))){
-   assert(result.blocks.some(block=>block.type==='notice'&&/لم أجد مرجعًا رسميًا يؤكد مكان التقديم/u.test(block.text)));
+   assert(result.blocks.some(block=>block.type==='notice'&&/تأكيد لمكان التقديم|لم أجد مرجعًا رسميًا يؤكد مكان التقديم/u.test(block.text)));
   }
  });
  if(turn.roadmap)await trial('actionable recovery roadmap',()=>assert(result.blocks.filter(b=>b.type==='step').length>=2));
@@ -375,7 +391,19 @@ async function scopedReadinessCheck(page){
    const conversation={id:scenario.id,category:categoryOf(scenario),turns:[]};
    report.conversations.push(conversation);
    const context=await browser.newContext({viewport:{width:scenario.kind==='consent'?360:1280,height:900},locale:scenario.lang==='en'?'en-US':'ar-PS'});
-   if(auth)await context.route(origin+'/**',route=>route.continue({headers:{...route.request().headers(),'oai-sites-authorization':'Bearer '+auth}}));
+   if(auth||process.env.ATHAR_TRACE==='1'||process.env.ATHAR_PROXY_TRANSPORT==='1')await context.route(origin+'/**',async route=>{
+    const request=route.request();
+    const headers={...request.headers()};
+    if(auth)headers['oai-sites-authorization']='Bearer '+auth;
+    const body=request.postDataBuffer();
+    const postData=body&&isApi(request.url())&&process.env.ATHAR_TRACE==='1'?
+     JSON.stringify({...JSON.parse(body),trace:true}):body;
+    if(process.env.ATHAR_PROXY_TRANSPORT!=='1')return route.continue({headers,...(postData?{postData}:{})});
+    for(const header of ['host','content-length','accept-encoding','connection'])delete headers[header];
+    const response=await fetch(request.url(),{method:request.method(),headers,...(postData?{body:postData}:{}),signal:AbortSignal.timeout(timeout+1000)});
+    await route.fulfill({status:response.status,headers:{'content-type':response.headers.get('content-type')||'application/octet-stream'},
+     body:Buffer.from(await response.arrayBuffer())});
+   });
    try{
     const page=await context.newPage();
     page.on('pageerror',error=>report.consoleErrors.push({id:scenario.id,error:error.message}));
@@ -421,6 +449,11 @@ async function scopedReadinessCheck(page){
  report.categories=[...new Set(report.conversations.map(c=>c.category))];
  report.jurisdictions=[...new Set(report.conversations.flatMap(c=>c.turns.flatMap(t=>t.route?.jurisdiction||[])))];
  const answered=report.conversations.flatMap(c=>c.turns).filter(t=>t.status===200);
+ const times=answered.map(t=>t.elapsedMs).sort((a,b)=>a-b);
+ const percentile=(values,p)=>values.length?values[Math.ceil(values.length*p)-1]:null;
+ const geminiTimes=answered.filter(t=>t.mode==='gemini').map(t=>t.elapsedMs).sort((a,b)=>a-b);
+ report.latency={medianMs:percentile(times,.5),p95Ms:percentile(times,.95),
+  geminiMedianMs:percentile(geminiTimes,.5),geminiP95Ms:percentile(geminiTimes,.95)};
  report.usefulAnswerChecks={
   passed:answered.flatMap(t=>t.checks).filter(c=>c.ok&&c.label==='practical answer beyond a generic warning').length,
   total:answered.flatMap(t=>t.checks).filter(c=>c.label==='practical answer beyond a generic warning').length

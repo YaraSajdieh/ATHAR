@@ -312,7 +312,7 @@ async function hybridSearch(plan,env,signal){
  return searchModel?searchAssistantEvidence(plan,{model:searchModel,signal,apiKey:env.GEMINI_API_KEY}):null;
 }
 
-async function composeCivicReply(draft,turns,lang,env,signal,routedModel,showTrace){
+async function composeCivicReply(draft,turns,context,lang,env,signal,routedModel,showTrace){
  const active=draft.route;
  if(assistantModelRouteIntents.includes(active.intent)){
   const {evidence,gaps,...reply}=composeRetrieved(draft,lang);
@@ -372,15 +372,9 @@ async function composeCivicReply(draft,turns,lang,env,signal,routedModel,showTra
   .filter(source=>source.fields.length);
  const extraSources=(supplements?.sources||[]).map(source=>({...source,fields:source.fields.filter(field=>['authority','contact'].includes(field))}));
  const sources=hybridPublicSources([...base.sources,...extraSources,...researchSources,...missing.contacts],liveSources,new Set(records.map(fact=>fact.id)));
- const qualifier=lang==='ar'?'إرشاد من مصدر ذي تحقق جزئي':'Guidance from a partially verified source';
- const showQualified=(research.qualified||[]).filter(item=>item.lines?.length&&!records.some(fact=>fact.id===item.id)&&
-  ['authority','location','contact'].includes(item.id)&&!draft.clarification).slice(0,2);
- for(const item of showQualified){
-  for(const source of item.sources||[])if(!sources.some(existing=>existing.url===source.url))sources.push(source);
- }
- const notices=[...missing.details,...showQualified.flatMap(item=>(item.lines||[]).slice(0,1).map(text=>({type:'notice',text:qualifier+' · '+text})))];
- if(facts.some(fact=>fact.scope==='general_legal')&&(missing.details.length||draft.askScope))notices.unshift({type:'notice',text:lang==='ar'?
-  'الأحكام القانونية أعلاه لا تؤكّد إجراءات المكتب أو توفر الخدمة حاليًا.':
+ const notices=[...missing.details];
+ if(facts.some(fact=>fact.scope==='general_legal')&&(missing.details.length||draft.askScope))notices.push({type:'notice',legalLimit:true,text:lang==='ar'?
+  'القانون بيوضّح الإجراء العام. تأكّد من طريقة التقديم الحالية مع الجهة المختصة.':
   'These legal provisions do not establish current office procedures or service availability.'});
  const keep=base.blocks.filter(block=>!block.claim&&!evidence.some(fact=>fact.lines.includes(block.text)));
  const {route, ...rest}=base;
@@ -390,22 +384,27 @@ async function composeCivicReply(draft,turns,lang,env,signal,routedModel,showTra
  const mappedRecord=readinessById.get(route.readinessId);
  const serviceCard=base.serviceCard||mappedRecord&&{record:mappedRecord.id,
   title:mappedRecord.title[lang==='en'?1:0],service:route.service,jurisdiction:route.jurisdiction};
- const payload={...rest,route,sources,...(search?{search}:{}),...(serviceCard?{serviceCard}:{})};
+ const payload={...rest,...(search?{search}:{}),...(serviceCard?{serviceCard}:{})};
  const provider={writer:{status:'skipped'},reviewer:{status:'skipped'}};
+ const assemble=(parts=[])=>compactCivicReply({route,record:draft.record,clarification:draft.clarification,turns,context,
+  facts,missing,keep,notices,sources,parts,lang});
+ const baseAnswer=assemble();
+ const visibleRecords=records.filter(fact=>baseAnswer.included.includes(fact.id));
+ const styleExamples=retrieveConversationExamples(GOLDEN_CONVERSATIONS,{route,turns,lang,missing:missing.gaps,
+  direct:facts.some(fact=>route.fields.includes(fact.id))});
  const trace=decision=>showTrace?{trace:{decision,requestedFields:route.fields,filingDocumentType:effectiveType||null,
   evidence:facts.map(({id,scope,lines})=>({id,scope,lines})),gaps:missing.gaps,
-  advice:missing.advice.map(({id})=>id),provider,search:search||{status:assistantModels(env).searchModel?'not_needed':'disabled'}}}:{};
- const direct=facts.some(fact=>!route.fields.length||route.fields.includes(fact.id));
- const arranged=(main,advice)=>direct?[...main,...keep,...notices,...advice]:[...keep,...advice,...main,...notices];
+  advice:missing.advice.map(({id})=>id),examples:provider.writer.status==='skipped'?[]:styleExamples.map(({id})=>id),
+  provider,search:search||{status:assistantModels(env).searchModel?'not_needed':'disabled'}}}:{};
  const fallback=(reason,error)=>json({...payload,
-  blocks:arranged(hybridSourceBlocks(facts,lang),hybridSourceBlocks(missing.advice,lang)),
+  route:{...route,shown:baseAnswer.shown},blocks:baseAnswer.blocks,sources:baseAnswer.sources,
   mode:'knowledge',reason,...(routedModel?{routingModel:routedModel}:{}),
   ...trace(draft.clarification?'clarification':reason),
   ...(error?.diagnostic?{diagnostic:error.diagnostic,providerStatus:error.providerStatus}:{}),
   ...(error?.retryAfter?{retryAfter:error.retryAfter}:{})});
  if(draft.clarification)return fallback('local');
  if(!env.GEMINI_API_KEY)return fallback('unconfigured');
- if(!records.length)return fallback('local');
+ if(!visibleRecords.length)return fallback('local');
  let phase='writer';
  try{
   const language=lang==='en'?'Use English for all generated answer lines.':'اكتب سطور الرد بالعربية الواضحة.';
@@ -413,35 +412,30 @@ async function composeCivicReply(draft,turns,lang,env,signal,routedModel,showTra
   const {model,parsed}=await modelJSON(instructions,{lang,conversation:turns,
    focus:{service:route.service,variant:route.variant,documentType:effectiveType,
     filingJurisdiction:route.jurisdiction,locality:route.locality,requestedFields:route.fields},gaps:missing.gaps,
-   evidence:records.map(({scopeNote,...record})=>record)},hybridSectionsSchema,env,{signal,timeout:14_000,noRetry:true,maxTokens:2000,temperature:.25});
+   ...(styleExamples.length?{styleExamples:styleExamples.map(({id,...example})=>example)}:{}),
+   evidence:visibleRecords.map(({scopeNote,...record})=>record)},hybridSectionsSchema,env,{signal,timeout:14_000,noRetry:true,maxTokens:1300,temperature:.25});
   provider.writer={status:'ok',model};
-  const candidates=hybridDraft(parsed.parts,records,lang);
+  const candidates=hybridDraft(parsed.parts,visibleRecords,lang);
   if(!candidates.length)return fallback('evidence_validation');
-  phase='reviewer';
-  const {model:reviewModel,parsed:review}=await modelJSON(hybridVerifierPrompt,{parts:candidates.map(({fact,lines},index)=>({index,fact,lines}))},
-   hybridVerifySchema,env,{signal,timeout:10_000,noRetry:true,maxTokens:550});
-  provider.reviewer={status:'ok',model:reviewModel};
-  if(!Array.isArray(review.accepted)||review.accepted.some(index=>!Number.isInteger(index)||index<0||index>=candidates.length))
-   return fallback('evidence_validation');
-  const accepted=new Set(review.accepted);
+  const accepted=new Set();
+  const rewrites=[];
+  for(const {fact,lines,index} of candidates.map((part,index)=>({...part,index}))){
+   if(fact.scope==='suggestion'||lines.length===fact.lines.length&&lines.every((line,i)=>line===fact.lines[i].trim()))accepted.add(index);
+   else rewrites.push({fact,lines,index});
+  }
+  if(rewrites.length){
+   phase='reviewer';
+   const {model:reviewModel,parsed:review}=await modelJSON(hybridVerifierPrompt,{parts:rewrites},
+    hybridVerifySchema,env,{signal,timeout:10_000,noRetry:true,maxTokens:400});
+   provider.reviewer={status:'ok',model:reviewModel};
+   const reviewable=new Set(rewrites.map(part=>part.index));
+   if(Array.isArray(review.accepted))for(const index of review.accepted)if(reviewable.has(index))accepted.add(index);
+  }else provider.reviewer={status:'deterministic'};
   const natural=candidates.filter((_,index)=>accepted.has(index));
   if(!natural.length)return fallback('evidence_validation');
-  const used=new Set(natural.map(part=>part.ref));
-  const ranked=natural.filter(part=>part.fact.scope!=='suggestion');
-  const leadField=route.fields.find(field=>facts.some(fact=>fact.id===field));
-  if(leadField)ranked.sort((a,b)=>Number(b.ref===leadField)-Number(a.ref===leadField));
-  const main=[...ranked.flatMap(part=>hybridPartBlocks(part,lang)),...hybridSourceBlocks(facts.filter(fact=>!used.has(fact.id)),lang)];
-  if(leadField&&!used.has(leadField)){
-   const direct=main.filter(block=>block.claim===leadField);
-   const remaining=main.filter(block=>block.claim!==leadField);
-   main.splice(0,main.length,...direct,...remaining);
-  }
-  const advice=missing.advice.flatMap(fact=>{
-   const written=natural.find(part=>part.ref===fact.id);
-   return written?hybridPartBlocks(written,lang):hybridSourceBlocks([fact],lang);
-  });
-  const composition=ranked.length?'hybrid':'guided';
-  return json({...payload,blocks:arranged(main,advice),route:{...route,model},mode:'gemini',composition,...trace(composition)});
+  const composition=natural.some(part=>part.fact.scope!=='suggestion')?'hybrid':'guided';
+  const answer=assemble(natural);
+  return json({...payload,blocks:answer.blocks,sources:answer.sources,route:{...route,model,shown:answer.shown},mode:'gemini',composition,...trace(composition)});
  }catch(error){
   provider[phase]={status:knowledgeReason(error),...(error.diagnostic?{diagnostic:error.diagnostic}:{})};
   return fallback(knowledgeReason(error),error);
@@ -498,6 +492,8 @@ async function processInput(input,env){
  }
  if(assistantScopes.includes(last.jurisdiction))context.jurisdiction=last.jurisdiction;
  if(Object.hasOwn(assistantDocumentTypes,last.documentType))context.documentType=last.documentType;
+ if(Object.hasOwn(assistantDocumentTypes,last.filingDocumentType))context.filingDocumentType=last.filingDocumentType;
+ if(Array.isArray(last.shown))context.shown=last.shown.filter(id=>typeof id==='string'&&/^[a-z_]{1,48}$/.test(id)).slice(0,12);
  if(Object.hasOwn(assistantLocalities,last.locality))context.locality=last.locality;
  if(Object.hasOwn(assistantHostCountries,last.hostCountry))context.hostCountry=last.hostCountry;
  if(['any','valid','expired'].includes(last.regionalCase))context.regionalCase=last.regionalCase;
@@ -541,7 +537,7 @@ async function processInput(input,env){
   return json({...base,mode:'knowledge',reason:knowledgeReason(routingError),
    ...(routingError.diagnostic?{diagnostic:routingError.diagnostic,providerStatus:routingError.providerStatus}:{})});
  }
- return composeCivicReply(draft,turns,lang,env,deadline,routedModel,input.trace===true);
+ return composeCivicReply(draft,turns,context,lang,env,deadline,routedModel,input.trace===true);
 }
 
 export default {

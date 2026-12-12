@@ -670,6 +670,8 @@ dialog.document-detail {
  padding: 7px 10px; border-radius: 7px;
 }
 .assistant-chat .assistant-suggested-list { color: #354b57; }
+.assistant-chat .assistant-suggestion-label { color: var(--darkteal); font-size: .86rem; font-weight: 650; }
+.assistant-chat .chat-answer .assistant-suggestion-label + p { margin-block-start: 3px; }
 .assistant-chat .assistant-service-card h3 { margin-block-start: 0; }
 .assistant-service-scope .icon { width: 14px; height: 14px; }
 .assistant-chat .chat-references { margin-block-start: 13px; }

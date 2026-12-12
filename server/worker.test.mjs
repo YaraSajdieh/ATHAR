@@ -36,14 +36,14 @@ function model(t,route={},observe){
  });
 }
 const scenarios=[
- ['كم تكلفة تجديد الهوية؟',{intent:'fee',service:'identity',variant:'renew'},/هل الهوية قديمة/,null],
+ ['كم تكلفة تجديد الهوية؟',{intent:'fee',service:'identity',variant:'renew'},/هويتك ضايعة.*تالفة.*قديمة/u,null],
  ['فقدت هويتي، شو أعمل؟',{intent:'lost',service:'identity',variant:'lost'},/محضر بأقرب مركز شرطة/,/MergedLegislations/],
  ['كيف أستعيد شهادة ميلاد مفقودة في غزة؟',{intent:'lost',service:'birth',variant:'duplicate'},/إذا فقدت النسخة/,/SEQ_ID=21/],
  ['عندي اختلاف بالاسم بين وثيقتين، كيف أتصرف؟',{intent:'mismatch',service:'none'},/الجهتين المصدرتين/,/MergedLegislations/],
  ['هل بتقدر تفحص صورة وثيقة؟',{intent:'analysis',service:'none'},/غير متصل/,null],
  ['اريد بيانات هوية أختي',{intent:'family_private',service:'family'},/محجوبة/,null],
  ['What are the fees for a standard passport renewal in Gaza?',{intent:'fee',service:'passport',variant:'renew'},/35 JOD/,/SEQ_ID=40/],
- ['كم مدة إصدار الجواز؟',{intent:'duration',service:'passport'},/إصدار جواز لأول مرة/,null]
+ ['كم مدة إصدار الجواز؟',{intent:'duration',service:'passport'},/جواز لأول مرة/u,null]
 ];
 for(const [question,route,answer,url] of scenarios){
  test(question,async t=>{
@@ -216,7 +216,7 @@ test('Missing exact facts still allow reviewed Gemini guidance when Search is of
  assert.equal(reply.mode,'gemini');
  assert.equal(reply.composition,'guided');
  assert.equal(reply.trace.search.status,'disabled');
- assert.equal(reply.trace.provider.reviewer.status,'ok');
+ assert.equal(reply.trace.provider.reviewer.status,'deterministic');
  assert.deepEqual(reply.trace.evidence,[]);
  assert.deepEqual(reply.trace.requestedFields,['location']);
  assert.equal(reply.blocks.find(block=>block.type==='text')?.text,advice);
@@ -284,7 +284,7 @@ test('Natural Palestinian Arabic is displayed with its verified claim and source
    return [0];
   }
  }));
- const data=await (await call(['ضاعت هويتي بالضفة، شو الخطوات؟'])).json();
+ const data=await (await call(['ضاعت هويتي بالضفة، شو بنص القانون؟'])).json();
  assert.equal(data.mode,'gemini');
  assert.equal(data.composition,'hybrid');
  assert(data.blocks.some(block=>block.claim==='legal_id_loss_report'&&block.text===sentence));
@@ -332,9 +332,10 @@ test('Each of the bounded writing and verification phases can use a verified fal
   assert.ok(init.signal);
   if(url.endsWith('gemini-slow-primary:generateContent'))throw new DOMException('provider deadline','TimeoutError');
   if(url.endsWith('/gemini-quick-fallback'))return Response.json({name:'models/gemini-quick-fallback',supportedGenerationMethods:['generateContent']});
-  return verifiedMock(init);
+  return verifiedMock(init,{}, {write:({evidence})=>evidence.map(fact=>fact.id==='legal_id_loss_report'?
+   {ref:fact.id,lines:[fact.lines[0].replace('تنص على','بتنص على')]}:{ref:fact.id,lines:fact.lines})});
  });
- const result=await (await call(['كم رسوم تجديد الجواز في غزة؟'],env)).json();
+ const result=await (await call(['ضاعت هويتي بالضفة، شو بنص القانون؟'],env)).json();
  assert.equal(result.route.model,'gemini-quick-fallback');
  assert.equal(result.composition,'hybrid');
  assert.equal(requests.filter(url=>url.includes('quick-fallback:generateContent')).length,2);
@@ -387,7 +388,8 @@ test('The exact lost-ID conversation advances from reason to filing region and c
  assert.equal(lost.route.record,'ID-002');
  assert.equal(lost.route.pending,'jurisdiction');
  assert.notEqual(lost.blocks.at(-1).text,first.blocks.at(-1).text);
- assert.match(lost.blocks.map(block=>block.text).join(' '),/أقرب مركز شرطة/);
+ assert.match(lost.blocks[0].text,/بدل فاقد.*وين بدك/u);
+ assert.equal(lost.blocks.length,1);
  assert.ok(lost.clarificationOptions.some(choice=>/غزة/.test(choice.label)));
  const filed=await (await call(['كيف اجدد هويتي','مفقودة','الضفة'],{},{body:{context:lost.route}})).json();
  assert.equal(filed.route.record,'ID-002');
@@ -467,11 +469,11 @@ test('Primary quota switches once to verified Flash Lite fallback and respects c
  });
  const good=await (await call(['كم رسوم تجديد الجواز في غزة؟'],env)).json();
  assert.equal(good.route.model,'gemini-3.1-test-lite');
- assert.equal(requests.length,4);
+ assert.equal(requests.length,3);
  isBusy=true;
  assert.equal((await (await call(['كم رسوم تجديد الجواز في غزة؟'],env)).json()).reason,'busy');
  assert.equal((await (await call(['كم رسوم تجديد الجواز في غزة؟'],env)).json()).reason,'busy');
- assert.equal(requests.length,5);
+ assert.equal(requests.length,4);
 });
 
 test('West Bank passport follow-ups preserve the case and cite contact guidance without a Gaza checklist',async()=>{
@@ -489,8 +491,10 @@ test('West Bank passport follow-ups preserve the case and cite contact guidance 
   assert.equal(context.evidenceRecord,'PASS-191');
   assert.equal(context.readinessMode,'guided');
   if(field)assert.deepEqual(context.fields,[field]);
-  assert.match(answer.blocks.map(block=>block.text).join(' '),/138/);
-  assert.ok(answer.sources.some(source=>source.fields.includes('contact')&&/moi\.pna\.ps\/page\/64/.test(source.url)));
+  const text=answer.blocks.map(block=>block.text).join(' ');
+  if(field)assert.doesNotMatch(text,/138|المصيون/u);
+  else assert.match(text,/138/u);
+  assert.ok(answer.sources.some(source=>source.fields.includes(field?'suggest_contact':'contact')&&/moi\.pna\.ps\/page\/64/.test(source.url)));
   assert.ok(answer.sources.every(source=>!source.url.includes('SEQ_ID=40')));
   assert.doesNotMatch(answer.blocks.map(block=>block.text).join(' '),/35 دينار|أربع صور/);
  }
@@ -609,7 +613,7 @@ test('A transient Gemini outage uses the configured fallback without weakening s
  assert.equal(reply.route.model,'gemini-temporary-fallback');
  assert.match(reply.blocks[0].text,/35 دينار/);
  assert.ok(reply.sources.some(source=>source.fields.includes('fee')));
- assert.equal(calls.length,5);
+ assert.equal(calls.length,3);
 });
 
 test('Generated authority and contact text cannot turn a contact point into a filing office',async t=>{
@@ -617,11 +621,42 @@ test('Generated authority and contact text cannot turn a contact point into a fi
  t.mock.method(globalThis,'fetch',async (url,init)=>verifiedMock(init,{}, {
   write:({evidence})=>evidence.map(fact=>({ref:fact.id,lines:fact.id==='authority'?[fabricated]:fact.lines}))
  }));
- const reply=await (await call(['شو الأوراق المطلوبة لتجديد جواز السفر بالضفة؟'])).json();
- assert.equal(reply.mode,'gemini');
+ const reply=await (await call(['مين الجهة المختصة بتجديد جواز السفر بالضفة؟'])).json();
+ assert.equal(reply.mode,'knowledge');
  assert.ok(reply.blocks.some(block=>block.claim==='authority'&&/الجهة المختصة/.test(block.text)));
  assert.ok(reply.sources.some(source=>source.fields.includes('authority')&&source.url.includes('/page/64/')));
  assert.doesNotMatch(JSON.stringify(reply),/يتم تقديم الطلب لدى الإدارة العامة للجوازات والجنسية/);
+});
+
+test('Few-shot examples are scoped, bounded and excluded from evidence verification',async t=>{
+ let inspected=0;
+ t.mock.method(globalThis,'fetch',async (url,init)=>verifiedMock(init,{}, {observe:data=>{
+  inspected++;
+  assert(data.styleExamples.length>=1&&data.styleExamples.length<=2);
+  assert(data.styleExamples.every(example=>/بيومتري|الضفة/u.test(example.user)));
+  assert(data.evidence.every(record=>!Object.hasOwn(record,'assistant')));
+  assert.doesNotMatch(JSON.stringify(data.evidence),/35 دينار|7 دنانير/u);
+ },verify:()=>assert.fail('Approved guidance should need one Gemini call')}));
+ const reply=await (await call(['قديش رسوم تجديد جواز بيومتري بالضفة الغربية؟'],fixtureKey,{body:{trace:true}})).json();
+ assert.equal(inspected,1);
+ assert.equal(reply.mode,'gemini');
+ assert.equal(reply.trace.examples.length,1);
+ assert.match(reply.blocks[0].text,/رسم حالي/u);
+ assert(!reply.sources.some(source=>source.fields.includes('fee')));
+});
+
+test('Held-out full conversations are absent from the golden data and its substantively different turns',async()=>{
+ const read=name=>readFile(new URL('./conversation/'+name,import.meta.url),'utf8').then(JSON.parse);
+ const [golden,heldout]=await Promise.all([read('ATHAR_Golden_Dataset.json'),read('ATHAR_Heldout_Evaluation.json')]);
+ const normalized=text=>text.normalize('NFKD').replace(/[^\p{Letter}\p{Number}]+/gu,' ').trim();
+ const learned=new Set([...golden.examples.map(example=>example.question),...golden.conversations.flatMap(conversation=>
+  conversation.turns.map(turn=>turn.user))].map(normalized));
+ assert.equal(new Set(heldout.scenarios.map(scenario=>scenario.category)).size,7);
+ for(const scenario of heldout.scenarios)for(const turn of scenario.turns){
+  const question=normalized(turn.q);
+  if(question.split(' ').length>2)assert(!learned.has(question),turn.q);
+ }
+ assert(!source.includes('heldout-identity-gaza'));
 });
 
 test('Arabic model output on an English request falls back to localized verified evidence',async t=>{

@@ -21,7 +21,7 @@ for(const [question,id] of [
 }
 test('Unqualified ID renewal asks for the reason before choosing the procedure',()=>{
  for(const question of ['كيف أجدد هويتي؟','كيف اجدد هويتي؟']){
-  assert.match(ask(question).clarification,/قديمة أو تالفة/);
+  assert.match(ask(question).clarification,/ضايعة.*تالفة.*قديمة/u);
   assert.equal(ask(question).route.service,'identity');
  }
  assert.equal(ask('تالفة',ask('كيف اجدد هويتي؟').route).route.record,'ID-003');
