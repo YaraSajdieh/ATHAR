@@ -122,13 +122,17 @@ function compactCivicReply({route,record,clarification,turns,context,facts,missi
   return render(fact);
  });
  const boilerplate=lang==='ar'?/^نطاق المعلومات الموثقة:/u:/^Verified information applies to /u;
- const structural=keep.filter(block=>block.claim!=='legal_heading'&&!boilerplate.test(block.text))
-  .map(block=>record?.group==='recovery'&&block.type==='step'?{...block,kind:'suggestion'}:block);
+ const recovery=record?.group==='recovery';
+ const structural=keep.filter(block=>block.claim!=='legal_heading'&&!boilerplate.test(block.text)&&
+  !(recovery&&block.type==='heading'))
+  .map(block=>recovery&&block.type==='step'?{...block,kind:'suggestion'}:block);
  const limits=notices.filter(block=>!(block.legalLimit&&!relevant.some(fact=>fact.scope==='general_legal'))&&
   (!legalQuestion||block.legalLimit));
  let blocks;
  if(clarification)blocks=[...structural,...body,...limits];
- else if(!direct&&fields.length)blocks=[...limits,...guidance,...body,...structural];
+ else if(recovery&&!legalQuestion)blocks=[...structural,...body,...limits];
+ else if(!direct&&fields.length)blocks=[...limits.filter(block=>!block.legalLimit),...guidance,...body,...structural,
+  ...limits.filter(block=>block.legalLimit)];
  else blocks=[...body,...structural,...guidance,...limits];
  const seen=new Set();
  blocks=blocks.filter(block=>{

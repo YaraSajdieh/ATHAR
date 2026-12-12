@@ -33,7 +33,7 @@
     {
       "id": "heldout-civil-duplicate", "category": "civil_status", "turns": [
         {"q": "محتاج شهادة ميلاد ثانية بقطاع غزة، قديش رسومها؟", "service": "birth", "scope": "gaza", "field": "fee", "currency": 3, "source": true, "maxWords": 35},
-        {"q": "طيب إذا ما عندي الأصل، شو البديل؟", "service": "birth", "scope": "gaza", "field": "alternatives", "source": true, "maxWords": 45, "must": "البديل|بدلًا"}
+        {"q": "طيب إذا ما عندي الأصل، شو البديل؟", "service": "birth", "scope": "gaza", "field": "alternatives", "source": true, "maxWords": 45, "first": "بخصوص البدائل", "must": "البديل|بدلًا"}
       ]
     },
     {
@@ -73,7 +73,7 @@
     },
     {
       "id": "heldout-recovery-mismatch", "category": "recovery_travel", "turns": [
-        {"q": "لاحظت اختلاف بتهجئة الاسم بين وثيقتين، كيف أرتّب حلها؟", "roadmap": true, "maxWords": 125, "must": "المصدر|المصدرتين|الجهة", "avoid": "مضمون"}
+        {"q": "لاحظت اختلاف بتهجئة الاسم بين وثيقتين، كيف أرتّب حلها؟", "roadmap": true, "maxWords": 125, "first": "حدّد الحقل المختلف", "must": "المصدر|المصدرتين|الجهة", "avoid": "مضمون"}
       ]
     },
     {

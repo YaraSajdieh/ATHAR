@@ -65,7 +65,7 @@ function hybridGapInfo(draft,localEvidence,liveEvidence,gaps,lang){
  if(unknown.length)details.push({type:'notice',text:travel?t(
   'ما عندي تأكيد لشروط الدخول والعبور في يوم رحلتك.',
   'I couldn’t verify entry and crossing rules for your travel day.'):t(
-  (phrase?.[0]||'ما لقيت تأكيد لـ'+labels(unknown))+(scope&&route.jurisdiction!=='abroad'?' في '+scope:' لهالمعاملة')+'.',
+  (phrase?.[0]||'ما لقيت تأكيد بخصوص '+labels(unknown))+(scope&&route.jurisdiction!=='abroad'?' في '+scope:' لهالمعاملة')+'.',
   (phrase?.[1]||'I couldn’t verify '+labels(unknown).toLowerCase())+
    (route.jurisdiction==='abroad'?' for your application abroad':scope?' in '+scope:' for this application')+'.')});
  if(conflicts.length)details.push({type:'notice',text:t(
