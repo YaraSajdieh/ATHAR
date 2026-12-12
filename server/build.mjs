@@ -26,7 +26,8 @@ validateResearchKnowledge(research,knowledge.readiness.catalog);
 const golden=JSON.parse(await readFile('server/conversation/ATHAR_Golden_Dataset.json','utf8'));
 validateGoldenDataset(golden,knowledge);
 const modules=['dist/assistant-facts.js','server/assistant-retrieval.mjs','server/assistant-package-retrieval.mjs',
- 'server/assistant-search.mjs','server/assistant-hybrid.mjs','server/assistant-conversation.mjs','server/worker.mjs'];
+ 'server/assistant-search.mjs','server/assistant-hybrid.mjs','server/assistant-conversation.mjs',
+ 'server/assistant-reliability.mjs','server/worker.mjs'];
 const code=await Promise.all(modules.map(async path=>{
  const source=await readFile(path,'utf8');
  return path==='server/worker.mjs'?source:source.replace(/^export /gm,'');

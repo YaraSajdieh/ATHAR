@@ -1519,7 +1519,7 @@ function assistant(){
  <p class="muted">${T('اسألني عن وثائقك، جهّز معاملاتك، واعرف الخطوات اللازمة لاستعادة أوراقك الرسمية.','Ask about your documents, prepare for services, or find a starting point to recover lost records.')}</p>
  <div class="assistant-suggestions">${prompts.map(([ar,en,icon],i)=>btn('prompt',T(ar,en),icon,'secondary',i)).join('')}</div></div>`}
  ${chatting?`<div class="chat-message"><div class="bubble typing" role="status"><span class="assistant-pulse" aria-hidden="true"></span>${T('جارٍ البحث في دليل المعاملات وإعداد الرد…','Checking the service guide and preparing your answer…')}</div></div>`:''}
- ${chatError?`<div class="chat-message"><div class="bubble"><p class="error" role="alert">${esc(chatError)}</p>${btn('retry-chat',T('إعادة المحاولة','Retry'),'','secondary')}</div></div>`:''}
+ ${chatError?`<div class="chat-message"><div class="bubble"><p class="error" role="alert">${esc(chatError)}</p><div class="actions">${btn('retry-chat',T('إعادة المحاولة','Retry'),'','secondary')}${link('/readiness',T('دليل التحضير','Preparation guide'),'list','ghost')}</div></div></div>`:''}
  </div>
  <div class="chat-composer">
  <form data-form="chat"><textarea name="message" rows="1" required maxlength="900" aria-label="${T('رسالتك','Your message')}" placeholder="${T('اسأل عن وثائقك أو معاملاتك…','Ask about your documents or a service…')}" dir="auto"></textarea>
@@ -1532,6 +1532,17 @@ function assistant(){
  </div><p class="error" id="chat-error" role="alert"></p></div></section>`;
 }
 let chatError='', chatRequest, chatRequestId, chatReplaceIndex=null, chatRetryAt=0;
+let chatBrowserId;
+function assistantBrowserId(){
+ if(chatBrowserId)return chatBrowserId;
+ chatBrowserId=crypto.randomUUID();
+ try{
+  const saved=sessionStorage.getItem('athar-assistant-browser');
+  if(saved&&/^[a-f0-9-]{36}$/i.test(saved))chatBrowserId=saved;
+  else sessionStorage.setItem('athar-assistant-browser',chatBrowserId);
+ }catch{/* The same page still has an anonymous ID. */}
+ return chatBrowserId;
+}
 const factsReady=import('/assistant-facts.js').then(module=>{
  factsEngine=module;
  if(page==='/assistant'&&!chatting)updateChat();
@@ -1573,9 +1584,27 @@ function cancelChat(){
 function chatCoolingDown(){
  const seconds=Math.ceil((chatRetryAt-Date.now())/1000);
  if(seconds<=0)return false;
- chatError=T('الخدمة مشغولة. حاول مجددًا بعد '+seconds+' ثانية.','The service is busy. Try again in '+seconds+' seconds.');
+ chatError=T('رسالتك محفوظة. اضغط «إعادة المحاولة» بعد '+seconds+' ثانية.','Your message is saved. Retry in '+seconds+' seconds.');
  updateChat();
  return true;
+}
+function retryAfterSeconds(value){
+ const delay=value&&/^\d+$/.test(value)?Number(value):value?(Date.parse(value)-Date.now())/1000:NaN;
+ return Number.isFinite(delay)?Math.max(1,Math.min(86400,Math.ceil(delay))):30;
+}
+function chatRecoveryMessage(code){
+ if(code==='busy')return T('رسالتك محفوظة. المحاولات كثيرة مؤقتًا. اضغط «إعادة المحاولة» بعد قليل.',
+  'Your message is saved. Too many requests are arriving. Retry in a moment.');
+ if(code==='timeout')return T('رسالتك محفوظة. تأخّر الرد. اضغط «إعادة المحاولة» أو افتح دليل التحضير.',
+  'Your message is saved. The response took too long. Retry or open the preparation guide.');
+ if(code==='network'||!navigator.onLine)return T('رسالتك محفوظة. تحقّق من اتصال الإنترنت واضغط «إعادة المحاولة».',
+  'Your message is saved. Check your internet connection and retry.');
+ if(code==='incomplete')return T('رسالتك محفوظة. وصل رد غير مكتمل. اضغط «إعادة المحاولة».',
+  'Your message is saved. The reply was incomplete. Select Retry.');
+ if(code==='invalid_request')return T('رسالتك محفوظة. اختصر السؤال أو جرّب سؤالًا آخر.',
+  'Your message is saved. Try a shorter question or ask about a different detail.');
+ return T('رسالتك محفوظة. خدمة المساعد غير متاحة مؤقتًا. اضغط «إعادة المحاولة» أو افتح دليل التحضير.',
+  'Your message is saved. The assistant is temporarily unavailable. Retry or open the preparation guide.');
 }
 async function requestChat(replaceIndex=null){
  if(chatting||chatCoolingDown())return;
@@ -1602,21 +1631,22 @@ async function requestChat(replaceIndex=null){
  const controller=new AbortController();
  const requestId=chatRequestId||=crypto.randomUUID();
  chatRequest=controller;
- const timer=setTimeout(()=>controller.abort('timeout'),55_000);
+ const timer=setTimeout(()=>controller.abort('timeout'),22_000);
  let completedReply=null;
  updateChat(true,true);
  try{
   const response=await fetch('/api/assistant',{method:'POST',headers:{'content-type':'application/json'},
-   body:JSON.stringify({lang,turns,context,requestId}),signal:controller.signal});
-  const result=await response.json().catch(()=>({error:'unavailable'}));
+   body:JSON.stringify({lang,turns,context,requestId,browserId:assistantBrowserId()}),signal:controller.signal});
+  const result=await response.json().catch(()=>null);
   if(!response.ok){
    if(response.status===429){
-    const seconds=Number(response.headers.get('retry-after'))||60;
-    chatRetryAt=Date.now()+Math.max(1,Math.min(seconds,86400))*1000;
+    chatRetryAt=Date.now()+retryAfterSeconds(response.headers.get('retry-after'))*1000;
+    throw new Error('busy');
    }
-   throw new Error(result.error||'unavailable');
+   throw new Error(response.status===504||response.status===408?'timeout':response.status===400?'invalid_request':'unavailable');
   }
-  if(!result.route||!Array.isArray(result.blocks))throw new Error('unavailable');
+  if(!result?.route||typeof result.route!=='object'||Array.isArray(result.route)||!Array.isArray(result.blocks)||
+   result.blocks.some(block=>typeof block?.text!=='string'))throw new Error('incomplete');
   if(generation!==chatGeneration)return;
   const samePlanRecord=(assistantReadinessId(result.route)||result.route.record)===requestedRecord;
   if(samePlanRecord&&result.route.intent==='readiness'&&result.route.jurisdiction===linked?.jurisdiction&&linked?.plan)result.route.readinessPlan=linked.plan;
@@ -1630,7 +1660,7 @@ async function requestChat(replaceIndex=null){
    else if(snapshot){
     try{
      const reply=await fetch('/api/assistant',{method:'POST',headers:{'content-type':'application/json'},signal:controller.signal,
-      body:JSON.stringify({mode:'prioritize',anonymousConsent:true,requestId,...snapshot})});
+      body:JSON.stringify({mode:'prioritize',anonymousConsent:true,requestId,browserId:assistantBrowserId(),...snapshot})});
      if(reply.ok&&state.walletChat&&state.walletChatAI&&generation===chatGeneration){
       const ai=await reply.json();
       if(state.walletChat&&state.walletChatAI&&generation===chatGeneration)aiPriorities.set(result,{...ai,fingerprint});
@@ -1641,17 +1671,14 @@ async function requestChat(replaceIndex=null){
   if(generation!==chatGeneration)return;
   chatRequestId=null;
   chatReplaceIndex=null;
+  chatRetryAt=0;
   if(replaceIndex===null)appendChat({role:'assistant',result});
   else {state.chat[replaceIndex]={role:'assistant',result};save();}
   completedReply=replaceIndex??state.chat.length-1;
  }catch(error){
   if(generation!==chatGeneration)return;
-  const code=controller.signal.reason==='timeout'?'timeout':error.message;
-  chatError=({
-   unconfigured:T('خدمة الذكاء الاصطناعي بانتظار تهيئة مفتاح Gemini. يمكنك فتح بياناتك من قائمة المحادثة.','AI replies require a configured Gemini key. Your local reports remain available from the conversation menu.'),
-   busy:T('بلغت الخدمة حد الطلبات مؤقتًا. انتظر قليلًا وحاول مجددًا.','The service is temporarily rate-limited. Wait a moment and try again.'),
-   timeout:T('استغرق الرد وقتًا أطول من المتوقع. أعد المحاولة.','The response took too long. Please retry.')
-  })[code]||T('تعذر الاتصال بخدمة المساعد الآن. أعد المحاولة.','The assistant could not connect. Please retry.');
+  const code=controller.signal.reason==='timeout'?'timeout':error instanceof TypeError?'network':error.message;
+  chatError=chatRecoveryMessage(code);
  }finally{
   clearTimeout(timer);
   if(generation===chatGeneration){chatting=false;chatRequest=null;updateChat(false,false,completedReply);}

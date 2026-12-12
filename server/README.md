@@ -23,6 +23,14 @@ The readiness endpoint still serves all 30 existing catalog records. It also inc
 - The chat marks `Gemini` when reviewed generated content is shown. `composition: guided` identifies generated suggestions, and `composition: hybrid` identifies an answer with generated evidence-backed sections. With provider limitations, a knowledge reply still uses the verified corpus and curated suggestions.
 - A same-origin assistant request with `"trace":true` adds routing, retrieved public evidence, evidence gaps, and provider and Search status. The trace omits prompts, provider response bodies, secrets, and wallet data.
 
+## Request reliability
+
+- Clarifications, filing-region selections, short same-case field follow-ups and readiness routing use zero Gemini generation calls. An ordinary public answer usually uses one generation. Ambiguous routing, optional Search and factual paraphrase review can add calls. A turn is limited to four generation attempts including fallback calls. Unchanged official text and selected preparation suggestions skip model review.
+- For each configured 3.5 or 3.1 Flash Lite model, ATHAR admits up to 12 starts per rolling minute, 480 per Pacific day, and 200,000 estimated text tokens per rolling minute. Each attempt, including a failed attempt, consumes a reservation. Unknown model overrides use conservative limits of 5 starts per minute, 18 per day and 100,000 estimated tokens per minute. Google reports the actual project-wide limits and remains authoritative.
+- Deploy the SQL in `drizzle/0000_assistant_provider_usage.sql` with the Worker and bind its D1 database as `ATHAR_PROVIDER_BUDGET`. The hosted database coordinates quota reservations, leases for at most two ongoing provider calls per model, and provider cooldowns across isolates. It stores no questions, replies, device IDs, IP addresses or keys. The local Node adapter uses process-local budgets for development. If a configured D1 budget cannot be reached, the Worker uses its local evidence response.
+- Each isolate runs two Gemini calls at a time. It admits up to eight queued requests for up to 400 ms and limits provider starts to 8 per anonymous browser session and 12 per IP per minute. An IP shared by multiple browsers can still use local replies. A separate backstop of 120 requests per IP per minute protects the HTTP endpoint. All isolate-local controls are best effort across isolates.
+- Model cooldowns honor HTTP Retry-After and Google RetryInfo. An explicit daily-quota error pauses that model at least until its next Pacific reset. A failing model can yield to the other model once per phase. Local verified catalog sections are cached by public scope and public source-page caching remains bounded. Concurrent replays with the same request ID and payload share the same work. No chat replies enter the public evidence cache.
+
 Grounding and text generation can have different quotas. `busy` indicates a grounding quota response, including a generic `RESOURCE_EXHAUSTED` message that links to billing help. `restricted` indicates that the provider explicitly required billing for grounding. `search_model_access_restricted` identifies a model the provider has made unavailable to new users, even if its metadata is listed. Search cooldowns preserve those distinctions and leave generation and verified knowledge available.
 
 The browser sends up to three recent user turns and scoped routing context. The server masks ID-like text and email addresses where possible. Use synthetic documents in the demo and keep personal identifiers out of chat. Wallet matching, expiry dates, attachments, and saved preparations stay in the browser. The user controls wallet access, and a separate opt-in lets Gemini prioritize from anonymous status indicators. Revocation discards the local AI priority and hides the local report. Requests that already reached the provider can still finish there.
@@ -51,6 +59,12 @@ ATHAR_URL=http://127.0.0.1:3000 ATHAR_REQUIRE_GEMINI=1 node server/qa/browser.cj
 
 ```sh
 ATHAR_URL=http://127.0.0.1:3000 ATHAR_TRACE=1 node server/qa/browser.cjs heldout-identity-gaza heldout-passport-west-bank
+```
+
+Run the separate reliability browser script to check the five-turn lost-ID dialogue, rapid submit behavior, and recovery from simulated offline, 429, 500, 502, timeout and invalid JSON shape responses. Use `NODE_USE_ENV_PROXY=1` where the execution environment requires its inherited HTTP proxy.
+
+```sh
+ATHAR_URL=http://127.0.0.1:3000 node server/qa/reliability.cjs
 ```
 
 Check each factual assertion against its source, including the exact service, document type and place of filing. Keep production on the current release until those checks pass and the owner approves rollout. See [the evidence audit](knowledge-audit.md).

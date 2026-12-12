@@ -231,7 +231,7 @@ function shortScope(text){
  const answer=text.replace(/^(?:(?:قصدي|قصدت|يعني|i mean|in|في) )+/u,'');
  if(/^(?:ب?(?:قطاع )?غزه|gaza)$/u.test(answer))return 'gaza';
  if(/^(?:ب?(?:ال)?ضفه(?: الغربيه)?|(?:the )?west bank)$/u.test(answer))return 'west_bank';
- if(/^(?:ب?القدس الشرقيه|east jerusalem)$/u.test(answer))return 'east_jerusalem';
+ if(/^(?:ب?القدس(?: الشرقيه)?|east jerusalem)$/u.test(answer))return 'east_jerusalem';
  if(/^(?:خارج فلسطين|برا فلسطين|بالخارج|(?:ال)?سفاره|(?:ال)?بعثه|abroad|outside palestine|embassy)$/u.test(answer))return 'abroad';
  return undefined;
 }

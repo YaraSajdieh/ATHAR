@@ -4,7 +4,7 @@ const categories=['id','passport','birth','marriage','family','deed','property',
 const cases=['lost','damaged','duplicate','renew','first','correction','register','review','authority','late','conversion',
  'first_registration','inheritance','mortgage','subdivision','gift','transfer','extract','entry','minor','emergency','lost_after_worn','none'];
 const requestCounts=new Map();
-const perMinuteLimit=12;
+const localBackstopPerMinute=120;
 const maxBody=24_000;
 const json=(body,status=200,headers={})=>Response.json(body,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff',...headers}});
 
@@ -13,11 +13,11 @@ function limited(request){
  const key=request.headers.get('cf-connecting-ip')||'unknown';
  if(requestCounts.size>=4096){
   for(const [id,value] of requestCounts)if(value.end<=now)requestCounts.delete(id);
-  if(requestCounts.size>=4096&&!requestCounts.has(key))return true;
+  if(requestCounts.size>=4096&&!requestCounts.has(key))return 30;
  }
  let row=requestCounts.get(key);
  if(!row||row.end<=now){row={end:now+60_000,count:0};requestCounts.set(key,row);}
- return ++row.count>perMinuteLimit;
+ return ++row.count>localBackstopPerMinute?Math.ceil((row.end-now)/1000):0;
 }
 async function readBody(request){
  if(Number(request.headers.get('content-length'))>maxBody)throw new Error('invalid_request');
@@ -66,6 +66,7 @@ function assistantModels(env){
  };
 }
 const modelCapabilities=new Map();
+const pendingCapabilities=new Map();
 const providerReasons=['API_KEY_INVALID','API_KEY_SERVICE_BLOCKED','API_KEY_HTTP_REFERRER_BLOCKED',
  'API_KEY_IP_ADDRESS_BLOCKED','SERVICE_DISABLED','BILLING_DISABLED','LOCATION_POLICY_VIOLATED',
  'CONSUMER_INVALID','API_KEY_EXPIRED','PROJECT_BILLING_DISABLED'];
@@ -78,24 +79,29 @@ function providerDiagnostic(res,body){
  if(res.status===400)return body?.error?.status==='FAILED_PRECONDITION'?'precondition':'invalid_provider_request';
  return 'provider_error';
 }
-const modelCooldowns=new Map();
 const pendingRequests=new Map();
-async function geminiRequest(model,prompt,input,responseSchema,key,signal,options){
+async function geminiRequest(model,prompt,input,responseSchema,env,signal,options){
  const thinkingConfig=model.startsWith('gemini-3')?{thinkingLevel:model.includes('-lite')?'minimal':'low'}:
   model.startsWith('gemini-2.5-flash')?{thinkingBudget:0}:undefined;
- return fetch(geminiEndpoint+'/'+model+':generateContent',{
-  method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},
+ return meteredProviderFetch(model,geminiEndpoint+'/'+model+':generateContent',{
+  method:'POST',headers:{'content-type':'application/json','x-goog-api-key':env.GEMINI_API_KEY},
   signal,body:JSON.stringify({
    systemInstruction:{parts:[{text:prompt}]},
    contents:[{role:'user',parts:[{text:JSON.stringify(input)}]}],
    generationConfig:{responseMimeType:'application/json',responseSchema,temperature:options.temperature||0,
     maxOutputTokens:options.maxTokens||900,thinkingConfig}
   })
- });
+ },env,options.client,options.stage,options.maxTokens||900);
 }
 async function modelCapability(model,key,signal){
  const cached=modelCapabilities.get(model);
  if(cached?.expires>Date.now())return cached.data;
+ if(pendingCapabilities.has(model))return pendingCapabilities.get(model);
+ const work=loadModelCapability(model,key,signal);
+ pendingCapabilities.set(model,work);
+ try{return await work;}finally{pendingCapabilities.delete(model);}
+}
+async function loadModelCapability(model,key,signal){
  const res=await fetch(geminiEndpoint+'/'+model,{headers:{'x-goog-api-key':key},signal});
  const body=await res.json().catch(()=>null);
  const data={model,available:body?.name==='models/'+model,
@@ -104,70 +110,46 @@ async function modelCapability(model,key,signal){
  if(res.ok||res.status===404)modelCapabilities.set(model,{data,expires:Date.now()+3_600_000});
  return data;
 }
-function retrySeconds(response,fallback=60){
- const value=response.headers.get('retry-after');
- const number=value&&/^\d+$/.test(value)?Number(value):value?Math.ceil((Date.parse(value)-Date.now())/1000):NaN;
- return Number.isFinite(number)?Math.min(86400,Math.max(1,number)):fallback;
-}
-async function modelJSON(prompt,input,responseSchema,env,options={}){
+async function modelJSON(prompt,input,responseSchema,env,options){
  const {primaryModel,fallbackModel}=assistantModels(env);
- const limit=options.timeout||22_000;
+ const limit=options.timeout||9000;
  const timer=AbortSignal.timeout(limit);
- const budget=options.signal?AbortSignal.any([timer,options.signal]):timer;
- const deadline=ms=>AbortSignal.any([budget,AbortSignal.timeout(ms)]);
- const send=(model,ms)=>geminiRequest(model,prompt,input,responseSchema,env.GEMINI_API_KEY,deadline(ms),options);
- const now=Date.now();
- const primaryWaiting=(modelCooldowns.get(primaryModel)||0)>now;
- const fallbackWaiting=(modelCooldowns.get(fallbackModel)||0)>now;
- let model=primaryModel;
- let res,timeout;
- if(!primaryWaiting){
-  try{res=await send(model,Math.min(10_500,limit));}
+ const deadline=options.signal?AbortSignal.any([timer,options.signal]):timer;
+ let failure;
+ for(const model of new Set([primaryModel,fallbackModel])){
+  deadline.throwIfAborted();
+  const signal=AbortSignal.any([deadline,AbortSignal.timeout(options.attemptTimeout||Math.min(4700,limit))]);
+  let response;
+  try{response=await geminiRequest(model,prompt,input,responseSchema,env,signal,options);}
   catch(error){
-   if(error.name!=='TimeoutError')throw error;
-   timeout=error;
+   if(deadline.aborted)throw deadline.reason;
+   if(['client_budget','turn_budget','provider_queue','provider_budget_unavailable'].includes(error.diagnostic))throw failure||error;
+   if(!failure||error.name==='TimeoutError'||error.providerStatus)failure=error;
+   continue;
   }
-  if(res&&(res.status===429||res.status===404)){
-   modelCooldowns.set(model,now+retrySeconds(res,res.status===404?300:60)*1000);
+  if(!response.ok){
+   const body=await response.json().catch(()=>null);
+   const attempt=options.client.attempts.at(-1);
+   const error=Object.assign(new Error(response.status===429?'busy':'unavailable'),{
+    diagnostic:attempt?.diagnostic||providerDiagnostic(response,body),providerStatus:response.status,
+    ...(response.status===429?{retryAfter:attempt?.retryAfter||providerWait(response,60)}:{})
+   });
+   if(response.status!==429&&response.status!==404&&response.status<500)throw error;
+   failure=error;
+   continue;
+  }
+  try{
+   const payload=await response.json();
+   const candidate=payload.candidates?.[0];
+   const content=candidate?.content?.parts?.filter(p=>p.thought!==true).map(p=>p.text||'').join('')||'';
+   if(candidate?.finishReason&&candidate.finishReason!=='STOP')throw Error('incomplete');
+   return {model,parsed:JSON.parse(content)};
+  }catch{
+   if(signal.aborted)failure=signal.reason;
+   else failure=Object.assign(new Error('unavailable'),{diagnostic:'invalid_provider_response',providerStatus:response.status});
   }
  }
- const temporaryFailure=res&&[502,503,504].includes(res.status)&&retrySeconds(res,1)===1;
- if((!res||[404,429].includes(res.status)||temporaryFailure)&&!fallbackWaiting&&fallbackModel!==primaryModel){
-  const fallback=await modelCapability(fallbackModel,env.GEMINI_API_KEY,deadline(2500));
-  if(fallback.generateContent){
-   model=fallbackModel;
-   res=await send(model,8000);
-   if(res.status===429||res.status===404)modelCooldowns.set(model,Date.now()+retrySeconds(res,res.status===404?300:60)*1000);
-  }
- }else if(!options.noRetry&&temporaryFailure){
-  await new Promise(resolve=>setTimeout(resolve,1000));
-  res=await send(model,8500);
-  if(res.status===429)modelCooldowns.set(model,Date.now()+retrySeconds(res)*1000);
- }
- if(!res){
-  if(timeout)throw timeout;
-  const error=new Error('busy');
-  const ends=[modelCooldowns.get(primaryModel),modelCooldowns.get(fallbackModel)].filter(end=>end>Date.now());
-  error.retryAfter=ends.length?Math.max(1,Math.ceil((Math.min(...ends)-Date.now())/1000)):60;
-  throw error;
- }
- if(!res.ok){
-  const body=await res.json().catch(()=>({}));
-  const error=new Error(res.status===429?'busy':'unavailable');
-  error.providerStatus=res.status;
-  if(res.status===429)error.retryAfter=retrySeconds(res);
-  error.diagnostic=providerDiagnostic(res,body);
-  throw error;
- }
- try{
-  const payload=await res.json();
-  const candidate=payload.candidates?.[0];
-  const content=candidate?.content?.parts?.filter(p=>p.thought!==true).map(p=>p.text||'').join('')||'';
-  if(candidate?.finishReason&&candidate.finishReason!=='STOP')throw Error('incomplete');
-  return {model,parsed:JSON.parse(content)};
- }catch{
-  throw Object.assign(new Error('unavailable'),{diagnostic:'invalid_provider_response',providerStatus:res.status});
- }
+ throw failure||providerFailure('provider_budget');
 }
 function semanticRoute(parsed){
  if(!parsed||!intents.includes(parsed.intent)||!services.includes(parsed.service)||!cases.includes(parsed.variant))throw Error('unavailable');
@@ -182,7 +164,7 @@ function semanticRoute(parsed){
 }
 
 const findings=['expired','expires_by_plan','expires_today','date_unknown','missing','official','checklist','past_plan','none'];
-async function prioritize(input,env){
+async function prioritize(input,env,client){
  const validDay=day=>day===null||Number.isInteger(day)&&Math.abs(day)<=40000;
  if(input.anonymousConsent!==true)return json({error:'consent_required'},403);
  const {planDays,rows}=input;
@@ -199,7 +181,8 @@ async function prioritize(input,env){
   const {model,parsed}=await modelJSON(
    'Choose the most urgent actionable issue for this anonymous checklist. Prefer recorded dates that fail by the planned date, expired or missing records, and only then incomplete checks. A checked item can still have a risk. Output one supplied finding code. Never invent requirements.',
    {rows:facts.rows,remaining:facts.remaining,daysToPlan:facts.planDays,allowed:[...allowedFindings]},
-   {type:'OBJECT',properties:{priority:{type:'STRING',enum:findings}},required:['priority']},env
+   {type:'OBJECT',properties:{priority:{type:'STRING',enum:findings}},required:['priority']},env,
+   {client,stage:'prioritize',signal:client.signal,timeout:6000,maxTokens:180}
   );
   if(!allowedFindings.has(parsed.priority))return json({error:'unavailable'},502);
   return json({priority:parsed.priority,model,completion:facts.completion,remaining:facts.remaining});
@@ -306,13 +289,40 @@ function mergeCivicFacts(research,legacy){
  return [...facts.values()];
 }
 
-async function hybridSearch(plan,env,signal){
+function searchFetch(env,client,model){
+ const providerUrl=geminiEndpoint+'/'+model+':generateContent';
+ return (url,init)=>url===providerUrl?meteredProviderFetch(model,url,init,env,client,'grounding',1100):fetch(url,init);
+}
+async function hybridSearch(plan,env,signal,client){
  if(!env.GEMINI_API_KEY||!plan)return null;
  const {searchModel}=assistantModels(env);
- return searchModel?searchAssistantEvidence(plan,{model:searchModel,signal,apiKey:env.GEMINI_API_KEY}):null;
+ return searchModel?searchAssistantEvidence(plan,{model:searchModel,signal,apiKey:env.GEMINI_API_KEY,
+  fetcher:searchFetch(env,client,searchModel)}):null;
 }
 
-async function composeCivicReply(draft,turns,context,lang,env,signal,routedModel,showTrace){
+const publicCatalogCache=new Map();
+function scopedCatalog(draft,lang){
+ if(!draft.record||draft.clarification)return composeRetrieved(draft,lang,{hybrid:true});
+ const {route,record}=draft;
+ const key=JSON.stringify([record.id,lang,route.intent,route.jurisdiction,route.fields]);
+ let cached=publicCatalogCache.get(key);
+ if(!cached){
+  const {route:ignored,...reply}=composeRetrieved(draft,lang,{hybrid:true});
+  if(publicCatalogCache.size>=256)publicCatalogCache.delete(publicCatalogCache.keys().next().value);
+  cached=reply;
+  publicCatalogCache.set(key,cached);
+ }
+ return {route,...cached};
+}
+function shortLocalTurn(draft,context,turns){
+ if(draft.deterministicClarification)return true;
+ const route=draft.route;
+ if(!context.service||context.service==='none'||route.service!==context.service||route.variant!==context.variant||
+  route.jurisdiction!==context.jurisdiction||route.documentType!==context.documentType||route.fields.length!==1)return false;
+ const text=assistantNormalize(turns.at(-1));
+ return text.split(' ').length<=8&&/^(?:طيب |بس |و)?(?:كم|قديش|قديه|وين|اين|شو|ايش|هل|where|how much|what|which|and |الرسم|رسوم|الاوراق|المطلوب)/u.test(text);
+}
+async function composeCivicReply(draft,turns,context,lang,env,signal,routedModel,showTrace,client){
  const active=draft.route;
  if(assistantModelRouteIntents.includes(active.intent)){
   const {evidence,gaps,...reply}=composeRetrieved(draft,lang);
@@ -326,17 +336,19 @@ async function composeCivicReply(draft,turns,context,lang,env,signal,routedModel
   }
   return json({...reply,mode:'knowledge',reason:'local',...(active.intent==='readiness'?
    {anonymousPrioritizationAvailable:Boolean(env.GEMINI_API_KEY)}:{}),...(showTrace?{
-   trace:{decision:'private_or_local_tool',requestedFields:active.fields,evidence:[],gaps:[]}}:{})});
+   trace:{decision:'private_or_local_tool',requestedFields:active.fields,evidence:[],gaps:[],...providerTrace(client)}}:{})});
  }
  if(draft.record&&((active.jurisdiction==='east_jerusalem'&&draft.record.jurisdiction!=='east_jerusalem')||
   active.documentType&&!legacyTypes.includes(active.documentType)&&draft.record.documentType!==active.documentType)){
   draft={...draft,record:null};
   delete active.record;
  }
- const {evidence,gaps,...base}=composeRetrieved(draft,lang,{hybrid:true});
+ const localTurn=shortLocalTurn(draft,context,turns);
+ const {evidence,gaps,...base}=scopedCatalog(draft,lang);
  const effectiveType=active.filingDocumentType||active.documentType||draft.record?.documentType;
  const researchRoute=effectiveType?{...active,documentType:effectiveType}:active;
- const research=researchAssistantEvidence(RESEARCH_KNOWLEDGE,{route:researchRoute,turns,lang,readinessCatalog});
+ const research=draft.clarification?{evidence:[],gaps:[],sources:[]}:
+  researchAssistantEvidence(RESEARCH_KNOWLEDGE,{route:researchRoute,turns,lang,readinessCatalog});
  const anchor=readinessById.get(research.readinessId)||readinessAnchor(draft.record,active);
  if(draft.record?.id&&draft.record.id!==anchor?.id)active.evidenceRecord=draft.record.id;
  if(anchor)active.record=anchor.id;
@@ -344,8 +356,8 @@ async function composeCivicReply(draft,turns,context,lang,env,signal,routedModel
  if(preparation){active.readinessId=preparation.id;active.readinessMode=preparation.kind;}
  const contactRecord=active.service==='passport'&&active.jurisdiction==='west_bank'?
   KNOWLEDGE.assistantRegional?.find(record=>record.id==='PASS-191'):null;
- const supplements=!draft.clarification&&(gaps.length||!draft.record)?composeRetrieved({...draft,
-  record:draft.record||contactRecord,route:{...active,fields:['authority','contact']}},lang,{hybrid:true}):null;
+ const supplements=!draft.clarification&&(gaps.length||!draft.record)?scopedCatalog({...draft,
+  record:draft.record||contactRecord,route:{...active,fields:['authority','contact']}},lang):null;
  const catalog=mergeCivicFacts(supplements?.evidence.filter(item=>['authority','contact'].includes(item.id))||[],evidence);
  const regionalEvidence=research.evidence.filter(item=>!(item.id==='location'&&item.scope==='general_legal'&&
   catalog.some(fact=>fact.id==='legal_id_abroad')));
@@ -356,8 +368,8 @@ async function composeCivicReply(draft,turns,context,lang,env,signal,routedModel
  const local=mergeCivicFacts(filterTemporalFacts(regionalEvidence,Date.now()),filterTemporalFacts(catalog,Date.now()))
   .filter(item=>!blocked.has(item.id));
  const timingSensitive=active.service==='travel'?['authority','location','documents','steps','eligibility','application']:[];
- const plan=!draft.clarification?publicSearchPlan(researchRoute,local,{lang,staleFields:timingSensitive}):null;
- const live=await hybridSearch(plan,env,AbortSignal.any([signal,AbortSignal.timeout(16_000)]));
+ const plan=!draft.clarification&&!localTurn&&assistantModels(env).searchModel?publicSearchPlan(researchRoute,local,{lang,staleFields:timingSensitive}):null;
+ const live=plan?await hybridSearch(plan,env,AbortSignal.any([signal,AbortSignal.timeout(6500)]),client):null;
  const liveFacts=(live?.evidence||[]).filter(item=>!blocked.has(item.id)&&!local.some(known=>known.id===item.id));
  const facts=mergeCivicFacts(liveFacts,local);
  const combinedGaps=[...gaps,...(research.gaps||[]).map(gap=>({...gap,conflict:gap.status==='conflicting'})),
@@ -390,30 +402,32 @@ async function composeCivicReply(draft,turns,context,lang,env,signal,routedModel
   facts,missing,keep,notices,sources,parts,lang});
  const baseAnswer=assemble();
  const visibleRecords=records.filter(fact=>baseAnswer.included.includes(fact.id));
- const styleExamples=retrieveConversationExamples(GOLDEN_CONVERSATIONS,{route,turns,lang,missing:missing.gaps,
-  direct:facts.some(fact=>route.fields.includes(fact.id))});
+ let styleExamples=[];
  const trace=decision=>showTrace?{trace:{decision,requestedFields:route.fields,filingDocumentType:effectiveType||null,
   evidence:facts.map(({id,scope,lines})=>({id,scope,lines})),gaps:missing.gaps,
   advice:missing.advice.map(({id})=>id),examples:provider.writer.status==='skipped'?[]:styleExamples.map(({id})=>id),
-  provider,search:search||{status:assistantModels(env).searchModel?'not_needed':'disabled'}}}:{};
+  provider,...providerTrace(client),search:search||{status:assistantModels(env).searchModel?'not_needed':'disabled'}}}:{};
  const fallback=(reason,error)=>json({...payload,
   route:{...route,shown:baseAnswer.shown},blocks:baseAnswer.blocks,sources:baseAnswer.sources,
   mode:'knowledge',reason,...(routedModel?{routingModel:routedModel}:{}),
   ...trace(draft.clarification?'clarification':reason),
   ...(error?.diagnostic?{diagnostic:error.diagnostic,providerStatus:error.providerStatus}:{}),
   ...(error?.retryAfter?{retryAfter:error.retryAfter}:{})});
- if(draft.clarification)return fallback('local');
+ if(draft.clarification||localTurn)return fallback('local');
  if(!env.GEMINI_API_KEY)return fallback('unconfigured');
  if(!visibleRecords.length)return fallback('local');
  let phase='writer';
  try{
+  styleExamples=retrieveConversationExamples(GOLDEN_CONVERSATIONS,{route,turns,lang,missing:missing.gaps,
+   direct:facts.some(fact=>route.fields.includes(fact.id))});
   const language=lang==='en'?'Use English for all generated answer lines.':'اكتب سطور الرد بالعربية الواضحة.';
   const instructions=hybridWriterPrompt+' '+language+' Copy authority, contact, location, application, fee and duration lines exactly when including those fields.';
   const {model,parsed}=await modelJSON(instructions,{lang,conversation:turns,
    focus:{service:route.service,variant:route.variant,documentType:effectiveType,
     filingJurisdiction:route.jurisdiction,locality:route.locality,requestedFields:route.fields},gaps:missing.gaps,
    ...(styleExamples.length?{styleExamples:styleExamples.map(({id,...example})=>example)}:{}),
-   evidence:visibleRecords.map(({scopeNote,...record})=>record)},hybridSectionsSchema,env,{signal,timeout:14_000,noRetry:true,maxTokens:1300,temperature:.25});
+   evidence:visibleRecords.map(({scopeNote,...record})=>record)},hybridSectionsSchema,env,
+   {client,stage:'writer',signal,timeout:9000,maxTokens:1100,temperature:.25});
   provider.writer={status:'ok',model};
   const candidates=hybridDraft(parsed.parts,visibleRecords,lang);
   if(!candidates.length)return fallback('evidence_validation');
@@ -426,7 +440,7 @@ async function composeCivicReply(draft,turns,context,lang,env,signal,routedModel
   if(rewrites.length){
    phase='reviewer';
    const {model:reviewModel,parsed:review}=await modelJSON(hybridVerifierPrompt,{parts:rewrites},
-    hybridVerifySchema,env,{signal,timeout:10_000,noRetry:true,maxTokens:400});
+    hybridVerifySchema,env,{client,stage:'reviewer',signal,timeout:5000,attemptTimeout:2500,maxTokens:350});
    provider.reviewer={status:'ok',model:reviewModel};
    const reviewable=new Set(rewrites.map(part=>part.index));
    if(Array.isArray(review.accepted))for(const index of review.accepted)if(reviewable.has(index))accepted.add(index);
@@ -450,35 +464,53 @@ async function api(request,env){
  catch{return json({error:'invalid_request'},400);}
  if(!input||typeof input!=='object'||Array.isArray(input))return json({error:'invalid_request'},400);
  const visitor=request.headers.get('cf-connecting-ip')||'unknown';
- // Coalesce concurrent replays of the same browser request, without caching replies.
+ const browser=typeof input.browserId==='string'&&/^[a-f0-9-]{36}$/i.test(input.browserId)?input.browserId:null;
+ const client={ip:visitor,browser,attempts:[],signal:request.signal,sharedBudget:Boolean(env.ATHAR_PROVIDER_BUDGET)};
+ // Coalesce concurrent replays by both nonce and payload. Chat replies are never shared in a public cache.
  const id=typeof input.requestId==='string'&&/^[a-z0-9-]{20,48}$/.test(input.requestId)?input.requestId:null;
  const digest=id?await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(input))):null;
- const dedup=digest?visitor+':'+Array.from(new Uint8Array(digest)).join(','):null;
+ const dedup=digest?visitor+':'+Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join(''):null;
  if(dedup&&pendingRequests.has(dedup))return (await pendingRequests.get(dedup)).clone();
- if(limited(request))return json({error:'busy'},429,{'retry-after':'60'});
- const work=processInput(input,env);
- if(dedup)pendingRequests.set(dedup,work);
+ const retry=limited(request);
+ if(retry)return json({error:'busy'},429,{'retry-after':String(retry)});
+ const work=processInput(input,env,client).catch(()=>{
+  console.warn('athar.assistant.boundary_recovery');
+  if(input.mode==='models'||input.mode==='prioritize')return json({error:'unavailable'},503);
+  return emergencyCivicReply(input,null,client);
+ });
+ if(dedup&&pendingRequests.size<256)pendingRequests.set(dedup,work);
  try{return (await work).clone();}
  finally{if(dedup)pendingRequests.delete(dedup);}
 }
 
-async function processInput(input,env){
+function emergencyCivicReply(input,draft,client){
+ const lang=input.lang==='en'?'en':'ar';
+ const useArabic=lang==='ar';
+ const route=draft?.route||{service:'none',variant:'none',intent:'clarify',fields:[]};
+ const options=draft?.clarificationOptions||[];
+ const text=draft?.clarification||(useArabic?
+  'رسالتك محفوظة. ما قدرت أتحقق من تفاصيل المعاملة الآن. جرّب تسأل عن نقطة واحدة، أو افتح دليل التحضير.':
+  'Your message is saved. I could not verify this procedure right now. Ask about one detail or open the preparation guide.');
+ return json({route,mode:'knowledge',reason:'recovery',blocks:[{type:'answer',text}],sources:[],
+  ...(options.length?{clarificationOptions:options}:{}),...(input.trace===true?{trace:{decision:'recovery',...providerTrace(client)}}:{})});
+}
+async function processInput(input,env,client){
  if(input.mode==='models'){
   if(!env.GEMINI_API_KEY)return json({error:'unconfigured'},503);
   try{
    const {primaryModel,fallbackModel,searchModel}=assistantModels(env);
-   const signal=AbortSignal.timeout(8000);
+   const signal=AbortSignal.any([client.signal,AbortSignal.timeout(8000)]);
    const names=[...new Set([primaryModel,fallbackModel,searchModel,...(input.includeCandidates===true?evaluationModels:[])].filter(Boolean))];
    const models=await Promise.all(names.map(model=>modelCapability(model,env.GEMINI_API_KEY,signal)));
    const probe=input.probeSearch===true&&models.some(model=>model.model===searchModel&&model.generateContent)?
-    await probeAssistantSearch(searchModel,{apiKey:env.GEMINI_API_KEY}):null;
+    await probeAssistantSearch(searchModel,{apiKey:env.GEMINI_API_KEY,signal,fetcher:searchFetch(env,client,searchModel)}):null;
    return json({primary:primaryModel,fallback:fallbackModel,models,searchModel,
     ...(probe?{search:{model:searchModel,status:probe.status,searchPerformed:probe.searchPerformed,
      providerStatus:probe.providerStatus,diagnostic:probe.diagnostic}}:
      input.probeSearch===true&&!searchModel?{search:{status:'disabled',model:null,searchPerformed:false}}:{})});
   }catch(error){return providerError(error);}
  }
- if(input.mode==='prioritize')return env.GEMINI_API_KEY?prioritize(input,env):json({error:'unconfigured'},503);
+ if(input.mode==='prioritize')return env.GEMINI_API_KEY?prioritize(input,env,client):json({error:'unconfigured'},503);
  if(!Array.isArray(input.turns)||input.turns.length<1||input.turns.length>5||
   input.turns.some(turn=>typeof turn!=='string'||!turn.trim()||turn.length>900))return json({error:'invalid_request'},400);
  const last=input.context||{};
@@ -510,11 +542,11 @@ async function processInput(input,env){
   const text=lang==='ar'? 'ما تبعت رقم هويتك أو جوازك هون. بقدر أوضّح لك طريقة متابعة معاملتك بالمعلومات العامة. احكيلي اسم الخدمة ومكان التقديم.'
    :'Do not send your ID or passport number here. I can explain how to follow up using public information. Share the service name and where you applied.';
   return json({route:{...context,intent:'clarify',fields:context.fields||[]},blocks:[{type:'answer',text}],sources:[],mode:'knowledge',reason:'local',
-   ...(input.trace===true?{trace:{decision:'privacy_guard',requestedFields:[],evidence:[],gaps:[]}}:{})});
+   ...(input.trace===true?{trace:{decision:'privacy_guard',requestedFields:[],evidence:[],gaps:[],...providerTrace(client)}}:{})});
  }
  const find=semantic=>retrieveAssistant(KNOWLEDGE,{turns,context,lang,semantic});
  let draft=find(), routedModel, routingError;
- const deadline=AbortSignal.timeout(47_000);
+ const deadline=AbortSignal.any([client.signal,AbortSignal.timeout(17_000)]);
  if(draft.route.pending==='service'){
   const proposal=researchAssistantEvidence(RESEARCH_KNOWLEDGE,{route:draft.route,turns,lang});
   if(proposal.clearMatch&&services.includes(proposal.record?.service)){
@@ -527,7 +559,7 @@ async function processInput(input,env){
   !assistantModelRouteIntents.includes(draft.route.intent)){
   try{
    const {model,parsed}=await modelJSON(routingPrompt,{lang,previous:context,visitorMessages:turns},schema,env,
-    {signal:deadline,timeout:8_000,noRetry:true,maxTokens:550});
+    {client,stage:'routing',signal:deadline,timeout:5100,attemptTimeout:2500,maxTokens:460});
    draft=find(semanticRoute(parsed));
    routedModel=model;
   }catch(error){routingError=error;}
@@ -535,15 +567,26 @@ async function processInput(input,env){
  if(routingError&&draft.route.pending==='service'){
   const {evidence,gaps,...base}=composeRetrieved(draft,lang,{hybrid:true});
   return json({...base,mode:'knowledge',reason:knowledgeReason(routingError),
-   ...(routingError.diagnostic?{diagnostic:routingError.diagnostic,providerStatus:routingError.providerStatus}:{})});
+   ...(routingError.diagnostic?{diagnostic:routingError.diagnostic,providerStatus:routingError.providerStatus}:{}),
+   ...(input.trace===true?{trace:{decision:'routing_fallback',...providerTrace(client)}}:{})});
  }
- return composeCivicReply(draft,turns,context,lang,env,deadline,routedModel,input.trace===true);
+ try{return await composeCivicReply(draft,turns,context,lang,env,deadline,routedModel,input.trace===true,client);}
+ catch{
+  console.warn('athar.assistant.assembly_recovery');
+  return emergencyCivicReply(input,draft,client);
+ }
 }
 
 export default {
  async fetch(request,env){
   const path=new URL(request.url).pathname;
-  if(path==='/api/assistant')return api(request,env);
+  if(path==='/api/assistant'){
+   try{return await api(request,env);}
+   catch{
+    console.warn('athar.assistant.http_recovery');
+    return json({error:'unavailable'},503);
+   }
+  }
   if(!['GET','HEAD'].includes(request.method))return new Response('Method not allowed',{status:405});
   if(path==='/readiness-knowledge.json')return request.method==='HEAD'?new Response(null,{headers:{'content-type':'application/json'}}):json(publicPreparationCatalog());
   const asset=ASSETS[path]||ASSETS[path.replace(/\/$/,'')+'/index.html'];

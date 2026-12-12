@@ -1,11 +1,12 @@
-import test from 'node:test';
+import test,{beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const source=await readFile(new URL('../dist/server/index.js',import.meta.url),'utf8');
 const {default:worker}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 const origin='https://athar.test';
-const fixtureKey={GEMINI_API_KEY:'fixture-only'};
+let fixtureKey;
+beforeEach(()=>{fixtureKey={GEMINI_API_KEY:'fixture-only'};});
 let last=0;
 const call=(turns,env=fixtureKey,options={})=>worker.fetch(new Request(origin+'/api/assistant',{
  method:'POST',
@@ -86,11 +87,13 @@ test('No key returns grounded fallback and preserves app routes',async()=>{
  }
  assert.equal((await worker.fetch(new Request(origin+'/server/index.js'),{})).status,404);
 });
-test('Provider failure and rate limiting have explicit statuses',async t=>{
+test('Provider failures leave knowledge available and the coarse request guard has a bounded Retry-After',async t=>{
  t.mock.method(globalThis,'fetch',async()=>new Response(null,{status:500}));
  assert.equal((await (await call(['سؤال'])).json()).reason,'unavailable');
- for(let i=0;i<12;i++)await call(['سؤال'],fixtureKey,{ip:'rate-window'});
- assert.equal((await call(['سؤال'],fixtureKey,{ip:'rate-window'})).status,429);
+ for(let i=0;i<120;i++)assert.equal((await call(['كيف اجدد هويتي؟'],fixtureKey,{ip:'rate-window'})).status,200);
+ const capped=await call(['كيف اجدد هويتي؟'],fixtureKey,{ip:'rate-window'});
+ assert.equal(capped.status,429);
+ assert(Number(capped.headers.get('retry-after'))<=60);
  assert.equal((await call(['x'.repeat(901)])).status,400);
 });
 
@@ -273,7 +276,7 @@ test('Configured primary unavailable and malformed fallback response degrade saf
  assert.equal(result.mode,'knowledge');
  assert.equal(result.reason,'unavailable');
  assert.match(result.blocks[0].text,/35/);
- assert.equal(urls.length,3);
+ assert.equal(urls.length,2);
 });
 test('Natural Palestinian Arabic is displayed with its verified claim and source',async t=>{
  const sentence='إذا ضاعت هويتك، المادة 49(1) بتنص على إنك تعمل محضر بأقرب مركز شرطة وتقدم طلب بدل فاقد خلال 15 يومًا من الفقد، وتبلّغ دائرة الأحوال المدنية اللي إنت مقيّد فيها وتنشر إعلان الفقد بصحيفة يومية.';
@@ -339,8 +342,8 @@ test('Each of the bounded writing and verification phases can use a verified fal
  assert.equal(result.route.model,'gemini-quick-fallback');
  assert.equal(result.composition,'hybrid');
  assert.equal(requests.filter(url=>url.includes('quick-fallback:generateContent')).length,2);
- assert.equal(requests.filter(url=>url.endsWith('/gemini-quick-fallback')).length,1);
- assert.equal(requests.length,5);
+ assert.equal(requests.filter(url=>url.endsWith('/gemini-quick-fallback')).length,0);
+ assert.equal(requests.length,3);
 });
 
 test('Lost ID serves cited Article 49 while awaiting the filing jurisdiction',async t=>{
@@ -396,6 +399,95 @@ test('The exact lost-ID conversation advances from reason to filing region and c
  assert.equal(filed.route.jurisdiction,'west_bank');
  assert.ok(!filed.route.pending);
  assert.equal(upstreamCalls,0);
+});
+
+test('All five contextual Arabic turns survive a shared-IP burst and cost zero provider calls',async t=>{
+ t.mock.method(globalThis,'fetch',async()=>assert.fail('These turns must never fetch Gemini or Search'));
+ const env={...fixtureKey,GEMINI_SEARCH_MODEL:'gemini-2.5-flash-lite'};
+ const ip='shared-local-clarification';
+ for(let i=0;i<16;i++)assert.equal((await call(['كيف اجدد هويتي؟'],env,{ip})).status,200);
+ const turns=[];
+ let context={};
+ for(const q of ['كيف اجدد هويتي؟','مفقودة','قطاع غزة','كم الرسوم؟','شو الأوراق المطلوبة؟','وين أروح؟']){
+  turns.push(q);
+  const response=await call(turns.slice(-3),env,{ip,body:{trace:true,context}});
+  assert.equal(response.status,200,q);
+  const answer=await response.json();
+  assert.equal(answer.mode,'knowledge',q);
+  assert.equal(answer.trace.generationCalls,0,q);
+  assert.equal(answer.route.service,'identity');
+  assert(answer.blocks.some(block=>block.text.trim()),q);
+  if(q==='مفقودة')assert.match(answer.blocks[0].text,/بدل فاقد.*وين بدك/u);
+  if(q==='كم الرسوم؟'){
+   assert.equal(answer.route.jurisdiction,'gaza');
+   assert.match(answer.blocks[0].text,/ما عندي رسم حالي مؤكّد/u);
+   assert.equal(answer.sources.some(source=>source.fields.includes('fee')),false);
+  }
+  if(q==='شو الأوراق المطلوبة؟')assert(answer.route.fields.includes('documents'));
+  context=answer.route;
+ }
+});
+
+test('The filing choice القدس advances the contextual slot without calling a provider',async t=>{
+ t.mock.method(globalThis,'fetch',async()=>assert.fail('No fetch for a locally resolved filing choice'));
+ const answer=await (await call(['مفقودة','القدس'],fixtureKey,{body:{trace:true,context:{service:'identity',
+  variant:'lost',record:'ID-002',pending:'jurisdiction'}}})).json();
+ assert.equal(answer.route.jurisdiction,'east_jerusalem');
+ assert.equal(answer.trace.generationCalls,0);
+ assert(!answer.route.pending);
+});
+
+test('Concurrent browsers sharing an IP can use Gemini and keep local replies after its budget',async t=>{
+ let active=0,maxActive=0,requests=0;
+ t.mock.method(globalThis,'fetch',async(url,init)=>{
+  requests++;active++;maxActive=Math.max(active,maxActive);
+  await new Promise(resolve=>setTimeout(resolve,15));
+  active--;
+  return verifiedMock(init);
+ });
+ const ip='shared-ai-browsers';
+ const ask=(browserId)=>call(['كم رسوم تجديد جواز السفر في غزة؟'],fixtureKey,{ip,body:{trace:true,browserId}});
+ const left='10000000-0000-4000-a000-000000000001',right='10000000-0000-4000-a000-000000000002';
+ const both=await Promise.all([ask(left),ask(right),ask(left),ask(right)]);
+ assert.equal(maxActive,2);
+ assert(both.every(response=>response.status===200));
+ for(let i=0;i<6;i++)await ask(left);
+ const personal=await (await ask(left)).json();
+ assert.equal(personal.trace.generationCalls,0);
+ assert.equal(personal.reason,'busy');
+ assert.equal((await (await ask(right)).json()).mode,'gemini');
+ assert.equal((await (await ask(right)).json()).mode,'gemini');
+ const shared=await (await ask(right)).json();
+ assert.equal(shared.trace.generationCalls,0);
+ assert.match(shared.blocks[0].text,/35 دينار/u);
+ assert.equal(requests,12);
+});
+
+test('Daily provider quota blocks reattempts and keeps verified answers available',async t=>{
+ const calls=[];
+ t.mock.method(globalThis,'fetch',async(url)=>{
+  calls.push(url);
+  return Response.json({error:{status:'RESOURCE_EXHAUSTED',details:[{violations:[{
+   quotaId:'GenerateRequestsPerDayPerProjectPerModel-FreeTier'}]},{retryDelay:'45s'}]}},
+   {status:429,headers:{'retry-after':'30'}});
+ });
+ const first=await (await call(['كم رسوم تجديد جواز السفر في غزة؟'],fixtureKey,{body:{trace:true}})).json();
+ assert(first.trace.attempts.every(attempt=>attempt.status===429&&attempt.diagnostic==='daily_quota'&&attempt.retryAfter>=45));
+ assert.equal(first.reason,'busy');
+ assert.equal(first.trace.generationCalls,2);
+ const again=await (await call(['كم رسوم تجديد جواز السفر في غزة؟'],fixtureKey,{body:{trace:true}})).json();
+ assert.equal(again.trace.generationCalls,0);
+ assert.equal(again.mode,'knowledge');
+ assert.match(again.blocks[0].text,/35 دينار/u);
+ assert.equal(calls.length,2);
+});
+
+test('A primary 500 and secondary 502 return an attributed answer with no extra retry',async t=>{
+ t.mock.method(globalThis,'fetch',async url=>new Response(null,{status:url.includes('3.5-')?500:502}));
+ const reply=await (await call(['كم رسوم تجديد جواز السفر في غزة؟'],fixtureKey,{body:{trace:true}})).json();
+ assert.equal(reply.mode,'knowledge');
+ assert.deepEqual(reply.trace.attempts.map(attempt=>attempt.status),[500,502]);
+ assert(reply.sources.some(source=>source.fields.includes('fee')));
 });
 for(const [message,id] of [['مفقودة','ID-002'],['تالفة','ID-003'],['قديمة','ID-004'],['تعديل البيانات','ID-005']]){
  test('Typed and clickable identity choice resolves: '+message,async()=>{
@@ -469,11 +561,11 @@ test('Primary quota switches once to verified Flash Lite fallback and respects c
  });
  const good=await (await call(['كم رسوم تجديد الجواز في غزة؟'],env)).json();
  assert.equal(good.route.model,'gemini-3.1-test-lite');
- assert.equal(requests.length,3);
+ assert.equal(requests.length,2);
  isBusy=true;
  assert.equal((await (await call(['كم رسوم تجديد الجواز في غزة؟'],env)).json()).reason,'busy');
  assert.equal((await (await call(['كم رسوم تجديد الجواز في غزة؟'],env)).json()).reason,'busy');
- assert.equal(requests.length,4);
+ assert.equal(requests.length,3);
 });
 
 test('West Bank passport follow-ups preserve the case and cite contact guidance without a Gaza checklist',async()=>{
@@ -585,7 +677,7 @@ test('A paid-tier grounding denial preserves generation and prevents search retr
   return verifiedMock(init);
  });
  let context={};
- for(const question of ['كم رسوم تجديد جواز السفر بالضفة الغربية؟','وين أقدم الطلب؟']){
+ for(const question of ['كم رسوم تجديد جواز السفر بالضفة الغربية؟','أحتاج معرفة مكان تقديم طلب تجديد جواز السفر الفلسطيني بالضفة الغربية قبل أن أزور الوزارة']){
   const reply=await (await call([question],env,{body:{context}})).json();
   assert.equal(reply.mode,'gemini');
   assert.equal(reply.route.jurisdiction,'west_bank');
@@ -613,7 +705,7 @@ test('A transient Gemini outage uses the configured fallback without weakening s
  assert.equal(reply.route.model,'gemini-temporary-fallback');
  assert.match(reply.blocks[0].text,/35 دينار/);
  assert.ok(reply.sources.some(source=>source.fields.includes('fee')));
- assert.equal(calls.length,3);
+ assert.equal(calls.length,2);
 });
 
 test('Generated authority and contact text cannot turn a contact point into a filing office',async t=>{
@@ -686,7 +778,7 @@ test('An explicitly pinned Search model stays separate from the generation model
   return verifiedMock(init);
  });
  let context={};
- for(const question of ['كم رسوم تجديد جواز السفر بالضفة الغربية؟','وين أقدم الطلب؟']){
+ for(const question of ['كم رسوم تجديد جواز السفر بالضفة الغربية؟','أحتاج معرفة مكان تقديم طلب تجديد جواز السفر الفلسطيني بالضفة الغربية قبل أن أزور الوزارة']){
   const reply=await (await call([question],env,{body:{context}})).json();
   context=reply.route;
   assert.equal(reply.mode,'gemini');
